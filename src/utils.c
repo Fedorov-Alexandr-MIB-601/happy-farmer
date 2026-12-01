@@ -100,8 +100,11 @@ int get_int_input(const char* message)
 		int raw_input;
 
 		int result = -1;
-		if (get_int_input2(&result) != 0)
+		int exit_code = get_int_input2(&result);
+		if (!exit_code) {
+			printf("Ошибка чтения %d\n", exit_code);
 			continue;
+		}
 		return result;
 
 		//
