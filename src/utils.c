@@ -98,11 +98,14 @@ int get_int_input(const char* message)
 	while (1)
 	{
 		printf(message);
-		printf("\nINT>>>");
+		printf("\n>>>");
 
 		int result = -1;
 		int exit_code = get_int_input2(&result);
-		if (exit_code != 0) continue;
+		if (exit_code != 0) {
+			printf("Кажется, это не число...\n");
+			continue;
+		}
 		return result;
 	}
 	return -1;

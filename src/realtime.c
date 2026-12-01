@@ -19,8 +19,10 @@ static DWORD WINAPI play_sound_async(LPVOID lpParam) {
 }
 
 void emit_beep(DWORD freq) {
+#ifdef _WIN32
     HANDLE hThread = CreateThread(NULL, 0, play_sound_async, (LPVOID)(uintptr_t)freq, 0, NULL);
     if (hThread) CloseHandle(hThread);
+#endif // _WIN32
 }
 
 uint64_t get_time_ms(void) {
@@ -154,7 +156,7 @@ int main_realtime(void) {
         if ((key == 'd' || key == 'D') && player_x < MAP_WIDTH - 2) player_x++;
 
         if (player_x != prev_x || player_y != prev_y) {
-            emit_beep(700);
+            emit_beep(700 + (rand() % 100) - 50);
         }
 
         if ((key == 'e' || key == 'E') && (now - last_cast_time >= COOLDOWN_MS)) {
