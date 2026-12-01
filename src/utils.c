@@ -74,7 +74,15 @@ int get_int_input2(int* out) {
 	char line[128];
 	char* end;
 
-	if (!fgets(line, sizeof line, stdin)) return 1;
+	if (fgets(line, sizeof line, stdin) == NULL) {
+		if (feof(stdin)) {
+			fprintf(stderr, "Конец ввода (EOF)\n");
+		}
+		else {
+			perror("Ошибка чтения");
+		}
+		return 1;
+	}
 
 	errno = 0;
 	long value = strtol(line, &end, 10);
