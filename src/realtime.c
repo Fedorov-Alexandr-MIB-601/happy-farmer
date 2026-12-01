@@ -68,20 +68,28 @@ uint64_t get_time_ms(void) {
 // и ещё кусочек для невинды
 #if !defined(_WIN32) 
 static struct termios orig_termios;
+static int orig_stdin_flags;
 
 void init_terminal(void) {
-    struct termios raw;
     tcgetattr(STDIN_FILENO, &orig_termios);
-    raw = orig_termios;
+
+    struct termios raw = orig_termios;
     raw.c_lflag &= ~(ICANON | ECHO);
     tcsetattr(STDIN_FILENO, TCSANOW, &raw);
 
-    int flags = fcntl(STDIN_FILENO, F_GETFL, 0);
-    fcntl(STDIN_FILENO, F_SETFL, flags | O_NONBLOCK);
+    orig_stdin_flags = fcntl(STDIN_FILENO, F_GETFL, 0);
+    if (orig_stdin_flags != -1) {
+        fcntl(STDIN_FILENO, F_SETFL, orig_stdin_flags | O_NONBLOCK);
+    }
 }
 
 void restore_terminal(void) {
     tcsetattr(STDIN_FILENO, TCSANOW, &orig_termios);
+
+    if (orig_stdin_flags != -1) {
+        fcntl(STDIN_FILENO, F_SETFL, orig_stdin_flags);
+    }
+
     printf(COLOR_RESET "\033[?25h\n");
 }
 #else
@@ -96,6 +104,7 @@ void restore_terminal(void) {
     printf(COLOR_RESET "\033[?25h\n");
 }
 #endif
+
 
 char read_key(void) {
 #if defined(_WIN32) // у винды _getch()
