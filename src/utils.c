@@ -66,6 +66,10 @@ void print_time_submenu_selection(char* username) {
 
 }
 
+
+#include <errno.h>
+#include <limits.h>
+#include <ctype.h>
 int get_int_input2(int* out) {
 	char line[128];
 	char* end;
