@@ -83,8 +83,8 @@ int get_int_input2(int* out) {
 
 	if (end == line || *end != '\0' || errno == ERANGE ||
 		value < INT_MIN || value > INT_MAX) {
-		//puts("Введите одно целое число");
-		return 1;
+		puts("Введите одно целое число");
+		return 2;
 	}
 	*out = (int)value;
 	return 0;
