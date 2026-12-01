@@ -96,7 +96,7 @@ int get_int_input(const char* message)
 	while (1)
 	{
 		printf(message);
-		printf("\n>>>");
+		printf("\nINT>>>");
 		int raw_input;
 
 		int result = -1;
