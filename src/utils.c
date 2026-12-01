@@ -75,12 +75,6 @@ int get_int_input2(int* out) {
 	char* end;
 
 	if (fgets(line, sizeof line, stdin) == NULL) {
-		if (feof(stdin)) {
-			fprintf(stderr, "Конец ввода (EOF)\n");
-		}
-		else {
-			perror("Ошибка чтения");
-		}
 		return 1;
 	}
 
@@ -91,7 +85,7 @@ int get_int_input2(int* out) {
 
 	if (end == line || *end != '\0' || errno == ERANGE ||
 		value < INT_MIN || value > INT_MAX) {
-		puts("Введите одно целое число");
+		//puts("Введите одно целое число");
 		return 2;
 	}
 	*out = (int)value;
@@ -105,27 +99,11 @@ int get_int_input(const char* message)
 	{
 		printf(message);
 		printf("\nINT>>>");
-		int raw_input;
 
 		int result = -1;
 		int exit_code = get_int_input2(&result);
-		if (exit_code != 0) {
-			printf("Ошибка чтения %d\nВвод: %d", exit_code, result);
-			continue;
-		}
-		printf("- return %d\n", exit_code);
+		if (exit_code != 0) continue;
 		return result;
-
-		//
-		if (scanf("%d", &raw_input) != 1)
-		{
-			printf("Кажется, это не число...\n");
-			scanf("%*s");
-			continue;
-		}
-		int c;
-		while ((c = getchar()) != '\n' && c != EOF);
-		return raw_input;
 	}
 	return -1;
 }
