@@ -53,6 +53,7 @@ void print_action_selection(char* username)
 	printf("[9]  - Парсер файла настроек\n");
 	printf("[10] - Отправиться в приключение\n");
 	printf("[11] - Пойти в магазин\n");
+	printf("[12] - Приключение 30FPS");
 
 }
 

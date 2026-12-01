@@ -17,6 +17,7 @@
 
 #include <time.h>
 
+#include "realtime.h"
 
 
 int main() 
@@ -25,6 +26,8 @@ int main()
 	SetConsoleCP(65001);
 	SetConsoleOutputCP(65001); //Тимофей Владиславович сказал, это надо чтобы было без кракозябр в выводе
 #endif
+
+	
 
 	srand(time(NULL));
 
@@ -151,7 +154,7 @@ int loop(GameState* game_state) {
 		print_action_selection("Ноунейм");
 	else
 		print_action_selection(player->username);
-	int user_selection = get_int_input_range("", 0, 11);
+	int user_selection = get_int_input_range("", 0, 12);
 	redraw_to_header();
 
 	switch (user_selection)
@@ -224,6 +227,9 @@ int loop(GameState* game_state) {
 			print_character_not_exist();
 		else
 			menu_shop(game_state);
+		break;
+	case 12:
+		main_realtime();
 		break;
 	default:
 		printf("Такого действия нет!\n");
