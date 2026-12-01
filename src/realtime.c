@@ -251,6 +251,7 @@ int main_realtime(void) {
     }
     
     restore_terminal();
+    clearerr(stdin);
     return 0;
 }
 
