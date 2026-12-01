@@ -242,6 +242,8 @@ int main_realtime(void) {
     }
 
     restore_terminal();
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
     return 0;
 }
 
