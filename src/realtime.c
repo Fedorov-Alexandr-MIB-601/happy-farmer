@@ -240,10 +240,8 @@ int main_realtime(void) {
         // 5. TIMING (~30 FPS)
         sleep_ms(33);
     }
-
+    
     restore_terminal();
-    int c;
-    while ((c = getchar()) != '\n' && c != EOF);
     return 0;
 }
 

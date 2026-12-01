@@ -78,6 +78,8 @@ int get_int_input(const char* message)
 		{
 			printf("Кажется, это не число...\n");
 			scanf("%*s");
+			int c;
+			while ((c = getchar()) != '\n' && c != EOF);
 			continue;
 		}
 		int c;
@@ -98,6 +100,8 @@ int get_int_input_range(const char* message, int lowest_value, int highest_value
 		{
 			printf("Кажется, это не число...\n");
 			scanf("%*s");
+			int c;
+			while ((c = getchar()) != '\n' && c != EOF);
 			continue;
 		}
 
