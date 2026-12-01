@@ -126,6 +126,71 @@ static inline void buf_write(char* buf, int* idx, const char* str) {
     }
 }
 
+#include "utils.h"
+#include "player.h"
+
+void realtime_adventure(GameState* game_state) {
+    init_terminal();
+    printf("\033[?25l\033[2J");
+
+    Player* player = game_state->player;
+    World* world = get_world(player, TRUE);
+
+    bool running = true;
+
+    while (running) {
+        uint64_t now = get_time_ms();
+
+        // 1. INPUT
+        char key = read_key();
+        if (key == 'q' || key == 'Q') running = false;
+        if (key == 'w' || key == 'W') { 
+            try_move_player(world, 0, -1);
+        }
+        if (key == 'a' || key == 'A') {
+            try_move_player(world, -1, 0);
+        }
+        if (key == 's' || key == 'S') {
+            try_move_player(world, 0, 1);
+        }
+        if (key == 'd' || key == 'D') {
+            try_move_player(world, 1, 0);
+        }
+        // 2. UPDATE
+
+        // 3. RENDER
+
+        // Буфер увеличен до 4096 байт для хранения невидимых ANSI escape-байт
+        char buffer[4096];
+        int idx = 0;
+
+        for (int y = 0; y < world->map_height; y++) {
+            for (int x = 0; x < world->map_width; x++) {
+                if (player->x == x && player->y == y) {
+                    buf_write(buffer, &idx, COLOR_YELLOW "@" COLOR_RESET);
+                    continue;
+                }
+                buffer[idx++] = world->map[y][x];
+                continue;
+                buffer[idx++] = ' ';
+            }
+            buffer[idx++] = '\n';
+        }
+        buffer[idx] = '\0';
+
+        // 4. FLUSH
+        printf("\033[H%s\n", buffer);
+
+        fflush(stdout);
+
+        // 5. TIMING (~30 FPS)
+        sleep_ms(33);
+    }
+
+    restore_terminal();
+    clearerr(stdin);
+}
+
 int main_realtime(void) {
     init_terminal();
     printf("\033[?25l\033[2J");
@@ -162,7 +227,7 @@ int main_realtime(void) {
         if ((key == 'e' || key == 'E') && (now - last_cast_time >= COOLDOWN_MS)) {
             last_cast_time = now;
             ring_end_time = now + RING_DURATION_MS;
-            emit_beep(1200);
+            emit_beep(1200 + (rand() % 100) - 50);
 
             int dx = abs(entity_x - player_x);
             int dy = abs(entity_y - player_y);
@@ -246,6 +311,7 @@ int main_realtime(void) {
 
         // 4. FLUSH
         printf("\033[H%sSkill [E]: %s%s\nControls: WASD | Quit: Q\n", buffer, status_bar, freeze_bar);
+        
         fflush(stdout);
 
         // 5. TIMING (~30 FPS)

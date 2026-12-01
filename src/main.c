@@ -229,7 +229,10 @@ int loop(GameState* game_state) {
 			menu_shop(game_state);
 		break;
 	case 12:
-		main_realtime();
+		if (is_player_null(player))
+			print_character_not_exist();
+		else
+			realtime_adventure(game_state);
 		break;
 	default:
 		printf("Такого действия нет!\n");

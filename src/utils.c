@@ -77,6 +77,9 @@ int get_int_input2(int* out) {
 	if (fgets(line, sizeof line, stdin) == NULL) {
 		return 1;
 	}
+	if (line[0] == '\n') {
+		return 3;
+	}
 
 	errno = 0;
 	long value = strtol(line, &end, 10);
