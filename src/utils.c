@@ -66,20 +66,45 @@ void print_time_submenu_selection(char* username) {
 
 }
 
+int get_int_input2(int* out) {
+	char line[128];
+	char* end;
+
+	if (!fgets(line, sizeof line, stdin)) return 1;
+
+	errno = 0;
+	long value = strtol(line, &end, 10);
+
+	while (isspace((unsigned char)*end)) end++;
+
+	if (end == line || *end != '\0' || errno == ERANGE ||
+		value < INT_MIN || value > INT_MAX) {
+		//puts("Введите одно целое число");
+		return 1;
+	}
+	*out = (int)value;
+	return 0;
+}
 
 int get_int_input(const char* message)
 {
+	
 	while (1)
 	{
 		printf(message);
 		printf("\n>>>");
 		int raw_input;
+
+		int result = -1;
+		if (get_int_input2(&result) != 0)
+			continue;
+		return result;
+
+		//
 		if (scanf("%d", &raw_input) != 1)
 		{
 			printf("Кажется, это не число...\n");
 			scanf("%*s");
-			int c;
-			while ((c = getchar()) != '\n' && c != EOF);
 			continue;
 		}
 		int c;
@@ -93,25 +118,13 @@ int get_int_input_range(const char* message, int lowest_value, int highest_value
 {
 	while (1)
 	{
-		printf(message);
-		printf("\n>>>");
-		int raw_input;
-		if (scanf("%d", &raw_input) != 1)
-		{
-			printf("Кажется, это не число...\n");
-			scanf("%*s");
-			int c;
-			while ((c = getchar()) != '\n' && c != EOF);
-			continue;
-		}
+		int input = get_int_input(message);
 
-		if (raw_input < lowest_value || raw_input > highest_value) {
+		if (input < lowest_value || input > highest_value) {
 			printf("Число дожно быть в диапазоне от %d до %d включительно!\n", lowest_value, highest_value);
 			continue;
 		}
-		int c;
-		while ((c = getchar()) != '\n' && c != EOF);
-		return raw_input;
+		return input;
 	}
 	return -1;
 }
