@@ -1,12 +1,16 @@
 #pragma once
 #include "player.h"
-
+#include <stdint.h>
 typedef enum {
 	EntityNull,
 	EntityPlayer,
 	EntityRock,
 	EntityTree,
-	EntityHealbox
+
+	EntityNullTrigger = 128, //Восьмой бит значит триггер
+	EntityHealbox,
+	EntityLadderUp,
+	EntityLadderDown
 
 } EntityType;
 
@@ -26,9 +30,11 @@ typedef struct {
 
 } Entity;
 
-Entity entity_factory_get_default(int x, int y);
+uint8_t is_trigger(EntityType type);
+
+Entity entity_factory_get_default(EntityType type, int x, int y);
 Entity entity_factory_get_player(Player* player, int x, int y);
 Entity entity_factory_get_rock(int x, int y, int hp);
 
-Entity entity_factory_get_healbox(int x, int y);
+
 

@@ -56,3 +56,13 @@ typedef enum {
 extern int BASE_GOLD_MULITPLIER;
 
 extern int COST_KEROSENE;
+
+
+// ANSI эскейп-коды цветов
+#define COLOR_RESET   "\033[0m"
+#define COLOR_GRAY    "\033[90m" 
+#define COLOR_YELLOW  "\033[93m" 
+#define COLOR_GREEN   "\033[92m" 
+#define COLOR_CYAN    "\033[96m"
+#define COLOR_BLUE    "\033[94m"
+#define COLOR_RED     "\033[91m"

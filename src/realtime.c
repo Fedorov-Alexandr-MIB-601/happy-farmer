@@ -54,19 +54,7 @@ uint64_t get_time_ms(void) {
 }
 #endif
 
-// ANSI эскейп-коды цветов
-#define COLOR_RESET   "\033[0m"
-#define COLOR_GRAY    "\033[90m" // Стены
-#define COLOR_YELLOW  "\033[93m" // Игрок
-#define COLOR_GREEN   "\033[92m" // Сущность
-#define COLOR_CYAN    "\033[96m" // Ледяное кольцо
-#define COLOR_BLUE    "\033[94m" // Замороженная сущность
 
-#define MAP_WIDTH 24
-#define MAP_HEIGHT 12
-#define COOLDOWN_MS 5000
-#define FREEZE_DURATION_MS 2500
-#define RING_DURATION_MS 250
 
 // и ещё кусочек для невинды
 #if !defined(_WIN32) 
@@ -134,11 +122,12 @@ void realtime_adventure(GameState* game_state) {
     init_terminal();
     printf("\033[?25l\033[2J");
 
-    Player* player = game_state->player;
-    RealtimeWorld* world = realtime_get_world(player, TRUE);
-    uint8_t** map = world->map;
+    game_state->adventure_depth = 0;
 
-    Entity* entity_player = spawn_entity(world, entity_factory_get_player(player, 3, 3));
+    Player* player = game_state->player;
+
+    RealtimeWorld* world = realtime_get_world(player, TRUE);
+    
     
 
 
@@ -172,10 +161,10 @@ void realtime_adventure(GameState* game_state) {
         }
 
         // 2. UPDATE
-        if (try_move_entity(world, entity_player, x_dir, y_dir)) {
+        if (try_move_entity(world, world->entity_player, x_dir, y_dir)) {
             delta_stamina(player, -1);
             delta_hp(player, -1);
-            try_process_trigger(world, entity_player->x, entity_player->y);
+            try_process_trigger(world, world->entity_player->x, world->entity_player->y);
         }
         // 3. RENDER
 
@@ -186,7 +175,7 @@ void realtime_adventure(GameState* game_state) {
             for (int x = 0; x < world->map_width; x++) {
 
                 uint8_t entity_was_drawn = FALSE;
-                if (entity_player->x == x && entity_player->y == y) {
+                if (world->entity_player->x == x && world->entity_player->y == y) {
                     buf_write(buffer, &idx, COLOR_YELLOW "@" COLOR_RESET);
                     continue;
                 }
@@ -202,7 +191,14 @@ void realtime_adventure(GameState* game_state) {
                         case EntityHealbox:
                             buf_write(buffer, &idx, COLOR_GREEN "+" COLOR_RESET);
                             break;
+                        case EntityLadderDown:
+                            buf_write(buffer, &idx, COLOR_RED "D" COLOR_RESET);
+                            break;
+                        case EntityLadderUp:
+                            buf_write(buffer, &idx, COLOR_RED "U" COLOR_RESET);
+                            break;
                         }
+
 
                         entity_was_drawn = TRUE;
                         break;
@@ -210,7 +206,7 @@ void realtime_adventure(GameState* game_state) {
                 }
                 if (entity_was_drawn) continue;
                 
-                if (get_bit(&(map[y][x]), MAP_BITMASK_WALL)) {
+                if (get_bit(&(world->map[y][x]), MAP_BITMASK_WALL)) {
                     buf_write(buffer, &idx, COLOR_GRAY "#" COLOR_RESET);
                     continue;
                 }
@@ -295,8 +291,15 @@ RealtimeWorld* realtime_get_world(Player* player, uint8_t generate_up_ladder) {
     
 
     //Спавн Entity
+    world->entity_player = spawn_entity(world, entity_factory_get_player(player, 3, 3));
+
     spawn_entity(world, entity_factory_get_rock(4, 4, 500));
-    spawn_entity(world, entity_factory_get_healbox(5, 5));
+    spawn_entity(world, entity_factory_get_default(EntityHealbox, 5, 5));
+    spawn_entity(world, entity_factory_get_default(EntityLadderDown, 1, 1));
+    if (generate_up_ladder)
+        spawn_entity(world, entity_factory_get_default(EntityLadderUp, 2, 1));
+
+
 
 
 
@@ -304,6 +307,7 @@ RealtimeWorld* realtime_get_world(Player* player, uint8_t generate_up_ladder) {
 }
 
 void realtime_free_world(RealtimeWorld* world) {
+
     free(world->entities);
     realtime_free_map(world->map, world->map_height, world->map_width);
     printf("Память структуры карты по адресу %p освобождена\n", world);
@@ -342,24 +346,13 @@ Entity* spawn_entity(RealtimeWorld* world, Entity entity) {
     
     world->entities[world->entities_count] = entity;
 
-    uint8_t bitmask = -1;
-    switch (entity.type) {
-    case EntityRock:
-        bitmask = MAP_BITMASK_COLLISION;
-        break;
-    case EntityTree:
-        bitmask = MAP_BITMASK_COLLISION;
-        break;
-    case EntityPlayer:
-        bitmask = MAP_BITMASK_COLLISION;
-        break;
-    case EntityHealbox:
-        bitmask = MAP_BITMASK_TRIGGER;
-        break;
-    }
+    if (is_trigger(entity.type))
+        set_bit(&world->map[entity.y][entity.x], MAP_BITMASK_TRIGGER, TRUE);
+    else
+        set_bit(&world->map[entity.y][entity.x], MAP_BITMASK_COLLISION, TRUE);
+    
 
-    if (bitmask != -1)
-        set_bit(&world->map[entity.y][entity.x], bitmask, TRUE);
+    
 
     return &world->entities[world->entities_count++];
 }
@@ -376,8 +369,20 @@ Entity* find_entity_by_pos(RealtimeWorld* world, int x, int y) {
     return NULL;
 }
 
+Entity* find_entity_trigger_by_pos(RealtimeWorld* world, int x, int y) {
+    //Там вообще никого нет, нет даже смысла искать
+    if (!get_bit(&world->map[y][x], MAP_BITMASK_TRIGGER)) return NULL;
+
+    for (int i = 0; i < world->entities_count; i++) {
+        if (world->entities[i].x == x && world->entities[i].y == y && is_trigger(world->entities[i].type)) {
+            return &world->entities[i];
+        }
+    }
+    return NULL;
+}
+
 uint8_t try_process_trigger(RealtimeWorld* world, int x, int y) {
-    Entity* entity = find_entity_by_pos(world, x, y);
+    Entity* entity = find_entity_trigger_by_pos(world, x, y);
     if (entity == NULL) return FALSE;
 
     switch (entity->type) {
@@ -389,6 +394,14 @@ uint8_t try_process_trigger(RealtimeWorld* world, int x, int y) {
         entity->x = -1;
         entity->y = -1;
         return TRUE;
+    case EntityLadderDown:
+        ;
+        Player* pl_tmp = world->player;
+        realtime_free_world(world);
+        world = realtime_get_world(pl_tmp, TRUE);
+        clear_screen();
+        return TRUE;
     }
+
     return FALSE;
 }

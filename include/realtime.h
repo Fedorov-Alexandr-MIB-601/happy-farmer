@@ -20,6 +20,7 @@ typedef struct
 	
 	Entity* entities; //Массив сущностей
 	int entities_count, max_entities_count;
+	Entity* entity_player;
 } RealtimeWorld;
 
 #define MAP_BITMASK_WALL 0
@@ -36,6 +37,7 @@ void realtime_free_map(uint8_t** map, int height, int width);
 
 //Возвращает указатель на мир с игроком
 RealtimeWorld* realtime_get_world(Player* player, uint8_t generate_up_ladder);
+
 
 void realtime_free_world(RealtimeWorld* world);
 

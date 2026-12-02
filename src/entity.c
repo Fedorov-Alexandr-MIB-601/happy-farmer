@@ -1,9 +1,9 @@
 #include "entity.h"
 #include "constants.h"
 
-Entity entity_factory_get_default(int x, int y) {
+Entity entity_factory_get_default(EntityType type, int x, int y) {
 	Entity result;
-	result.type = EntityNull;
+	result.type = type;
 
 	result.attack = 0;
 	result.drop_item_id = -1;
@@ -17,8 +17,7 @@ Entity entity_factory_get_default(int x, int y) {
 }
 
 Entity entity_factory_get_player(Player* player, int x, int y) {
-	Entity result = entity_factory_get_default(x, y);
-	result.type = EntityPlayer;
+	Entity result = entity_factory_get_default(EntityPlayer, x, y);
 
 	result.attack = 100;
 	result.hp = player->hp;
@@ -28,8 +27,7 @@ Entity entity_factory_get_player(Player* player, int x, int y) {
 }
 
 Entity entity_factory_get_rock(int x, int y, int hp) {
-	Entity result = entity_factory_get_default(x, y);
-	result.type = EntityRock;
+	Entity result = entity_factory_get_default(EntityRock, x, y);
 
 	result.hp = 100;
 	result.max_hp = 100;
@@ -38,11 +36,12 @@ Entity entity_factory_get_rock(int x, int y, int hp) {
 	return result;
 }
 
-Entity entity_factory_get_healbox(int x, int y) {
-	Entity result = entity_factory_get_default(x, y);
-	result.type = EntityHealbox;
 
-	result.drop_item_id = -1;
+uint8_t is_trigger(EntityType type) {
+	if (type & (1u << 7))
+		return TRUE;
+	else
+		return FALSE;
 
-	return result;
 }
+
