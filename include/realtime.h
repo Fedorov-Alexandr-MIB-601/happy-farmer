@@ -53,4 +53,4 @@ Entity* spawn_entity_trigger(RealtimeWorld* world, Entity entity);
 
 Entity* find_entity_by_pos(RealtimeWorld* world, int x, int y);
 
-uint8_t try_process_trigger(RealtimeWorld* world, int x, int y);
+uint8_t try_process_trigger(RealtimeWorld** world, int x, int y);
