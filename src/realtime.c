@@ -138,6 +138,9 @@ void realtime_adventure(GameState* game_state) {
     RealtimeWorld* world = realtime_get_world(player, TRUE);
     uint8_t** map = world->map;
 
+    Entity* entity_player = spawn_entity(world, entity_factory_get_player(3, 3));
+    
+
 
     // Буфер увеличен до 32768 байт для хранения невидимых ANSI escape-байт
     char* buffer = malloc(32768 * sizeof(char));
@@ -150,16 +153,16 @@ void realtime_adventure(GameState* game_state) {
         char key = read_key();
         if (key == 'q' || key == 'Q') running = FALSE;
         if (key == 'w' || key == 'W') { 
-            realtime_try_move_player(world, 0, -1);
+            try_move_entity(world, entity_player, 0, -1);
         }
         if (key == 'a' || key == 'A') {
-            realtime_try_move_player(world, -1, 0);
+            try_move_entity(world, entity_player, -1, 0);
         }
         if (key == 's' || key == 'S') {
-            realtime_try_move_player(world, 0, 1);
+            try_move_entity(world, entity_player, 0, 1);
         }
         if (key == 'd' || key == 'D') {
-            realtime_try_move_player(world, 1, 0);
+            try_move_entity(world, entity_player, 1, 0);
         }
         // 2. UPDATE
 
@@ -170,7 +173,7 @@ void realtime_adventure(GameState* game_state) {
 
         for (int y = 0; y < world->map_height; y++) {
             for (int x = 0; x < world->map_width; x++) {
-                if (player->x == x && player->y == y) {
+                if (entity_player->x == x && entity_player->y == y) {
                     buf_write(buffer, &idx, COLOR_YELLOW "@" COLOR_RESET);
                     continue;
                 }
@@ -247,14 +250,20 @@ void realtime_free_map(uint8_t** map, int height, int width) {
 RealtimeWorld* realtime_get_world(Player* player, uint8_t generate_up_ladder) {
     RealtimeWorld* world = malloc(sizeof(RealtimeWorld));
     world->player = player;
-    player->x = 3;
-    player->y = 3;
 
     world->map = realtime_generate_map(&(world->map_height), &(world->map_width));
+    const int intitial_entities_count = 16;
+    
+    
+    world->entities = calloc(intitial_entities_count, sizeof(Entity));
+    world->max_entities_count = intitial_entities_count;
+    world->entities_count = 0;
+    
     return world;
 }
 
 void realtime_free_world(RealtimeWorld* world) {
+    free(world->entities);
     realtime_free_map(world->map, world->map_height, world->map_width);
     printf("Память структуры карты по адресу %p освобождена\n", world);
     free(world);
@@ -278,4 +287,35 @@ uint8_t realtime_try_move_player(RealtimeWorld* world, int direction_x, int dire
         return TRUE;
     }
     return FALSE;
+}
+
+//Пытается сдвинуть сущность, учитывая коллизию. Изменяет world. Если получилось -> TRUE
+uint8_t try_move_entity(RealtimeWorld* world, Entity* entity, int direction_x, int direction_y) {
+    int pos_x = entity->x;
+    int pos_y = entity->y;
+
+    //Вообще из-за стен по краям этого никогда не случится, но всё же
+    if (pos_x + direction_x < 0) return FALSE;
+    if (pos_x + direction_x >= world->map_width) return FALSE;
+    if (pos_y + direction_y < 0) return FALSE;
+    if (pos_y + direction_y >= world->map_height) return FALSE;
+
+
+    if (!get_bit(&(world->map[pos_y + direction_y][pos_x + direction_x]), MAP_BITMASK_COLLISION)) {
+        entity->x = pos_x + direction_x;
+        entity->y = pos_y + direction_y;
+        return TRUE;
+    }
+    return FALSE;
+}
+
+Entity* spawn_entity(RealtimeWorld* world, Entity entity) {
+    if (world->entities_count == world->max_entities_count) {
+        world->max_entities_count *= 2;
+        Entity* temp = realloc(world->entities, world->max_entities_count * sizeof(Entity));
+        free(temp);
+    }
+    
+    world->entities[world->entities_count] = entity;
+    return &world->entities[world->entities_count++];
 }
