@@ -18,7 +18,7 @@ typedef struct
 #define MAP_BITMASK_CREAKING 1
 
 //Генерирует случайную карту и возвращает указатель на неё
-char** realtime_generate_map(int* out_height, int* out_width);
+uint8_t** realtime_generate_map(int* out_height, int* out_width);
 
 //Вычищает из памяти
 void realtime_free_map(uint8_t** map, int height, int width);

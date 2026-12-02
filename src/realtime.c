@@ -260,7 +260,7 @@ void realtime_free_world(RealtimeWorld* world) {
 }
 
 //Пытается сдвинуть игрока, учитывая коллизию. Изменяет world. Если получилось -> TRUE
-uint8_t realtime_try_move_player(World* world, int direction_x, int direction_y) {
+uint8_t realtime_try_move_player(RealtimeWorld* world, int direction_x, int direction_y) {
     int pos_x = world->player->x;
     int pos_y = world->player->y;
 
