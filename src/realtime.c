@@ -212,20 +212,21 @@ uint8_t** realtime_generate_map(int* out_height, int* out_width) {
     int width = rand_range(MAP_MIN_SIZE, MAP_MAX_SIZE);
 
     // 1. Выделяем память под массив указателей (строк)
-    map = (uint8_t**)malloc(height * sizeof(uint8_t*));
+    map = (uint8_t**)calloc(height, sizeof(uint8_t*));
     // 2. В цикле выделяем память под каждую строку (столбцы)
     for (int i = 0; i < height; i++) {
-        map[i] = (uint8_t*)malloc((width) * sizeof(uint8_t));
+        map[i] = (uint8_t*)calloc(width, sizeof(uint8_t));
     }
 
     for (int y = 0; y < height; y++)
     {
         for (int x = 0; x < width; x++)
         {
-            if (y == 0 || y == height - 1 || x == 0 || x == width - 1)
+            if (y == 0 || y == height - 1 || x == 0 || x == width - 1) {
                 set_bit(&map[y][x], MAP_BITMASK_WALL, TRUE);
-            else
-                set_bit(&map[y][x], MAP_BITMASK_WALL, FALSE);
+                set_bit(&map[y][x], MAP_BITMASK_COLLISION, TRUE);
+                continue;
+            }
         }
     }
 
@@ -270,14 +271,11 @@ uint8_t realtime_try_move_player(RealtimeWorld* world, int direction_x, int dire
     if (pos_y + direction_y < 0) return FALSE;
     if (pos_y + direction_y >= world->map_height) return FALSE;
 
-    /*
-    if (!is_cell_blocked(world, pos_x + direction_x, pos_y + direction_y)) {
+    
+    if (!get_bit(&(world->map[pos_y + direction_y][pos_x + direction_x]), MAP_BITMASK_COLLISION)) {
         world->player->x = pos_x + direction_x;
         world->player->y = pos_y + direction_y;
         return TRUE;
     }
-    */
-    world->player->x = pos_x + direction_x;
-    world->player->y = pos_y + direction_y;
     return FALSE;
 }

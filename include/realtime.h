@@ -11,11 +11,15 @@ typedef struct
 	/*
 	* 1 - Наличие стены
 	* 2 - Скрипучесть
+	* 3 - Коллизия
+	* 4 - Триггер
 	*/
 } RealtimeWorld;
 
 #define MAP_BITMASK_WALL 0
 #define MAP_BITMASK_CREAKING 1
+#define MAP_BITMASK_COLLISION 2
+#define MAP_BITMASK_TRIGGER 3
 
 //Генерирует случайную карту и возвращает указатель на неё
 uint8_t** realtime_generate_map(int* out_height, int* out_width);
