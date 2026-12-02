@@ -22,5 +22,21 @@ add_executable(farm_game
     src/entity.c
 )
 
+# Для GCC или Clang - GPT-5.6 Luna
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(my_program PRIVATE
+        -g
+        -O0
+        -Wall
+        -Wextra
+        -fsanitize=address,undefined
+        -fno-omit-frame-pointer
+    )
+
+    target_link_options(my_program PRIVATE
+        -fsanitize=address,undefined
+    )
+endif()
+
 # "Математические функции живут в отдельной библиотеке m — подключаем её" - Яндекс Алиса
 target_link_libraries(farm_game PRIVATE m)
