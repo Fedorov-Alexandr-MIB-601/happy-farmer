@@ -148,16 +148,16 @@ void realtime_adventure(GameState* game_state) {
         char key = read_key();
         if (key == 'q' || key == 'Q') running = FALSE;
         if (key == 'w' || key == 'W') { 
-            try_move_player(world, 0, -1);
+            realtime_try_move_player(world, 0, -1);
         }
         if (key == 'a' || key == 'A') {
-            try_move_player(world, -1, 0);
+            realtime_try_move_player(world, -1, 0);
         }
         if (key == 's' || key == 'S') {
-            try_move_player(world, 0, 1);
+            realtime_try_move_player(world, 0, 1);
         }
         if (key == 'd' || key == 'D') {
-            try_move_player(world, 1, 0);
+            realtime_try_move_player(world, 1, 0);
         }
         // 2. UPDATE
 
