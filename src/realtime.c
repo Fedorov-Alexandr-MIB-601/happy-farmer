@@ -309,7 +309,9 @@ RealtimeWorld* realtime_get_world(Player* player, uint8_t generate_up_ladder) {
 void realtime_free_world(RealtimeWorld* world) {
 
     free(world->entities);
+    free(world->entity_player);
     realtime_free_map(world->map, world->map_height, world->map_width);
+    
     printf("Память структуры карты по адресу %p освобождена\n", world);
     free(world);
 }
@@ -397,6 +399,7 @@ uint8_t try_process_trigger(RealtimeWorld* world, int x, int y) {
     case EntityLadderDown:
         ;
         Player* pl_tmp = world->player;
+
         realtime_free_world(world);
         world = realtime_get_world(pl_tmp, TRUE);
         clear_screen();
