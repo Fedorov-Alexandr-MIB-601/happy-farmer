@@ -169,18 +169,16 @@ void get_string_input(const char* message, char* destination_buffer) {
 	remove_newlines(destination_buffer);
 }
 
-char* get_military_time(int hour) {
-	hour %= 24;
-	static char result[6] = "";
+char* get_military_time(int hour)
+{
+	static char result[sizeof("00:00")];
 
-	if (hour < 10) {
-		strcat(result, "0");
-	}
-	snprintf(result, sizeof(result), "%02d:00", hour);
+	hour = (hour % 24 + 24) % 24;
+
+	snprintf(result, sizeof result, "%02d:00", hour);
+
 	return result;
-
 }
-
 
 void remove_newlines(char* str) {
 	if (str == NULL)
