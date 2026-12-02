@@ -39,8 +39,7 @@ RealtimeWorld* realtime_get_world(Player* player, uint8_t generate_up_ladder);
 
 void realtime_free_world(RealtimeWorld* world);
 
-//Пытается сдвинуть игрока, учитывая коллизию. Изменяет world. Если получилось -> TRUE
-uint8_t try_move_player(RealtimeWorld* world, int direction_x, int direction_y);
+//Пытается сдвинуть сущность, учитывая коллизию. Изменяет world. Если получилось -> TRUE
 uint8_t try_move_entity(RealtimeWorld* world, Entity* entity, int direction_x, int direction_y);
 
 int main_realtime(void);

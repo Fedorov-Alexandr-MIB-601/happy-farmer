@@ -269,25 +269,6 @@ void realtime_free_world(RealtimeWorld* world) {
     free(world);
 }
 
-//Пытается сдвинуть игрока, учитывая коллизию. Изменяет world. Если получилось -> TRUE
-uint8_t realtime_try_move_player(RealtimeWorld* world, int direction_x, int direction_y) {
-    int pos_x = world->player->x;
-    int pos_y = world->player->y;
-
-    //Вообще из-за стен по краям этого никогда не случится, но всё же
-    if (pos_x + direction_x < 0) return FALSE;
-    if (pos_x + direction_x >= world->map_width) return FALSE;
-    if (pos_y + direction_y < 0) return FALSE;
-    if (pos_y + direction_y >= world->map_height) return FALSE;
-
-    
-    if (!get_bit(&(world->map[pos_y + direction_y][pos_x + direction_x]), MAP_BITMASK_COLLISION)) {
-        world->player->x = pos_x + direction_x;
-        world->player->y = pos_y + direction_y;
-        return TRUE;
-    }
-    return FALSE;
-}
 
 //Пытается сдвинуть сущность, учитывая коллизию. Изменяет world. Если получилось -> TRUE
 uint8_t try_move_entity(RealtimeWorld* world, Entity* entity, int direction_x, int direction_y) {
