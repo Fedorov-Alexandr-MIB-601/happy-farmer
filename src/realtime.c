@@ -212,7 +212,7 @@ uint8_t** realtime_generate_map(int* out_height, int* out_width) {
     int width = rand_range(MAP_MIN_SIZE, MAP_MAX_SIZE);
 
     // 1. Выделяем память под массив указателей (строк)
-    map = (char**)malloc(height * sizeof(char*));
+    map = (uint8_t**)malloc(height * sizeof(char*));
     // 2. В цикле выделяем память под каждую строку (столбцы)
     for (int i = 0; i < height; i++) {
         map[i] = (char*)malloc((width) * sizeof(char));
