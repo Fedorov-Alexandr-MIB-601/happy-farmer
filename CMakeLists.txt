@@ -24,7 +24,7 @@ add_executable(farm_game
 
 # Для GCC или Clang - GPT-5.6 Luna
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(farm-game PRIVATE
+    target_compile_options(farm_game PRIVATE
         -g
         -O0
         -Wall
@@ -33,7 +33,7 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
         -fno-omit-frame-pointer
     )
 
-    target_link_options(farm-game PRIVATE
+    target_link_options(farm_game PRIVATE
         -fsanitize=address,undefined
     )
 endif()
