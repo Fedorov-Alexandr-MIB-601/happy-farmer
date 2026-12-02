@@ -139,8 +139,10 @@ void realtime_adventure(GameState* game_state) {
     uint8_t** map = world->map;
 
 
-    uint8_t running = TRUE;
+    // Буфер увеличен до 32768 байт для хранения невидимых ANSI escape-байт
+    char* buffer = malloc(32768 * sizeof(char));
 
+    uint8_t running = TRUE;
     while (running) {
         uint64_t now = get_time_ms();
 
@@ -163,8 +165,7 @@ void realtime_adventure(GameState* game_state) {
 
         // 3. RENDER
 
-        // Буфер увеличен до 4096 байт для хранения невидимых ANSI escape-байт
-        char buffer[4096];
+        
         int idx = 0;
 
         for (int y = 0; y < world->map_height; y++) {
@@ -173,7 +174,6 @@ void realtime_adventure(GameState* game_state) {
                     buf_write(buffer, &idx, COLOR_YELLOW "@" COLOR_RESET);
                     continue;
                 }
-
                 if (get_bit(&(map[y][x]), MAP_BITMASK_WALL)) {
                     buf_write(buffer, &idx, COLOR_GRAY "#" COLOR_RESET);
                     continue;
@@ -183,7 +183,6 @@ void realtime_adventure(GameState* game_state) {
                     continue;
                 }
                 continue;
-                buffer[idx++] = ' ';
             }
             buffer[idx++] = '\n';
         }
@@ -197,6 +196,7 @@ void realtime_adventure(GameState* game_state) {
         // 5. TIMING (~30 FPS)
         sleep_ms(33);
     }
+    free(buffer);
 
     restore_terminal();
     clearerr(stdin);
@@ -212,10 +212,10 @@ uint8_t** realtime_generate_map(int* out_height, int* out_width) {
     int width = rand_range(MAP_MIN_SIZE, MAP_MAX_SIZE);
 
     // 1. Выделяем память под массив указателей (строк)
-    map = (uint8_t**)malloc(height * sizeof(char*));
+    map = (uint8_t**)malloc(height * sizeof(uint8_t*));
     // 2. В цикле выделяем память под каждую строку (столбцы)
     for (int i = 0; i < height; i++) {
-        map[i] = (char*)malloc((width) * sizeof(char));
+        map[i] = (uint8_t*)malloc((width) * sizeof(uint8_t));
     }
 
     for (int y = 0; y < height; y++)
@@ -277,6 +277,7 @@ uint8_t realtime_try_move_player(RealtimeWorld* world, int direction_x, int dire
         return TRUE;
     }
     */
-
+    world->player->x = pos_x + direction_x;
+    world->player->y = pos_y + direction_y;
     return FALSE;
 }
