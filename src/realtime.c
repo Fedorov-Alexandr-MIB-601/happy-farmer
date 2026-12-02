@@ -1,9 +1,10 @@
 #include "realtime.h"
 
+
+#include "constants.h"
 #include <stdio.h>
-#include <stdbool.h>
 #include <stdlib.h>
-#include <stdint.h>
+
 #include <string.h>
 
 
@@ -134,16 +135,18 @@ void realtime_adventure(GameState* game_state) {
     printf("\033[?25l\033[2J");
 
     Player* player = game_state->player;
-    World* world = get_world(player, TRUE);
+    RealtimeWorld* world = realtime_get_world(player, TRUE);
+    uint8_t** map = world->map;
 
-    bool running = true;
+
+    uint8_t running = TRUE;
 
     while (running) {
         uint64_t now = get_time_ms();
 
         // 1. INPUT
         char key = read_key();
-        if (key == 'q' || key == 'Q') running = false;
+        if (key == 'q' || key == 'Q') running = FALSE;
         if (key == 'w' || key == 'W') { 
             try_move_player(world, 0, -1);
         }
@@ -170,7 +173,15 @@ void realtime_adventure(GameState* game_state) {
                     buf_write(buffer, &idx, COLOR_YELLOW "@" COLOR_RESET);
                     continue;
                 }
-                buffer[idx++] = world->map[y][x];
+
+                if (get_bit(&(map[y][x]), MAP_BITMASK_WALL)) {
+                    buf_write(buffer, &idx, COLOR_GRAY "#" COLOR_RESET);
+                    continue;
+                }
+                else {
+                    buf_write(buffer, &idx, COLOR_GRAY "." COLOR_RESET);
+                    continue;
+                }
                 continue;
                 buffer[idx++] = ' ';
             }
@@ -191,135 +202,81 @@ void realtime_adventure(GameState* game_state) {
     clearerr(stdin);
 }
 
-int main_realtime(void) {
-    init_terminal();
-    printf("\033[?25l\033[2J");
 
-    int player_x = 5, player_y = 5;
-    int entity_x = 15, entity_y = 6;
 
-    uint64_t last_cast_time = 0;
-    uint64_t ring_end_time = 0;
-    uint64_t freeze_end_time = 0;
-    uint64_t last_entity_move = get_time_ms();
 
-    bool running = true;
+//Генерирует случайную карту и возвращает указатель на неё
+uint8_t** realtime_generate_map(int* out_height, int* out_width) {
+    uint8_t** map;
+    int height = rand_range(MAP_MIN_SIZE, MAP_MAX_SIZE);
+    int width = rand_range(MAP_MIN_SIZE, MAP_MAX_SIZE);
 
-    while (running) {
-        uint64_t now = get_time_ms();
-
-        // 1. INPUT
-        char key = read_key();
-        if (key == 'q' || key == 'Q') running = false;
-
-        int prev_x = player_x;
-        int prev_y = player_y;
-
-        if ((key == 'w' || key == 'W') && player_y > 1) player_y--;
-        if ((key == 's' || key == 'S') && player_y < MAP_HEIGHT - 2) player_y++;
-        if ((key == 'a' || key == 'A') && player_x > 1) player_x--;
-        if ((key == 'd' || key == 'D') && player_x < MAP_WIDTH - 2) player_x++;
-
-        if (player_x != prev_x || player_y != prev_y) {
-            emit_beep(700 + (rand() % 100) - 50);
-        }
-
-        if ((key == 'e' || key == 'E') && (now - last_cast_time >= COOLDOWN_MS)) {
-            last_cast_time = now;
-            ring_end_time = now + RING_DURATION_MS;
-            emit_beep(1200 + (rand() % 100) - 50);
-
-            int dx = abs(entity_x - player_x);
-            int dy = abs(entity_y - player_y);
-            if (dx <= 1 && dy <= 1) {
-                freeze_end_time = now + FREEZE_DURATION_MS;
-            }
-        }
-
-        // 2. ENTITY UPDATE
-        bool is_frozen = (now < freeze_end_time);
-        if (!is_frozen && (now - last_entity_move >= 250)) {
-            last_entity_move = now;
-            int dir = rand() % 4;
-            if (dir == 0 && entity_y > 1) entity_y--;
-            if (dir == 1 && entity_y < MAP_HEIGHT - 2) entity_y++;
-            if (dir == 2 && entity_x > 1) entity_x--;
-            if (dir == 3 && entity_x < MAP_WIDTH - 2) entity_x++;
-        }
-
-        // 3. RENDER
-        bool ring_active = (now < ring_end_time);
-
-        // Буфер увеличен до 4096 байт для хранения невидимых ANSI escape-байт
-        char buffer[4096];
-        int idx = 0;
-
-        for (int y = 0; y < MAP_HEIGHT; y++) {
-            for (int x = 0; x < MAP_WIDTH; x++) {
-                // Серые стены
-                if (y == 0 || y == MAP_HEIGHT - 1 || x == 0 || x == MAP_WIDTH - 1) {
-                    buf_write(buffer, &idx, COLOR_GRAY "#" COLOR_RESET);
-                    continue;
-                }
-
-                // Желтый игрок
-                if (x == player_x && y == player_y) {
-                    buf_write(buffer, &idx, COLOR_YELLOW "@" COLOR_RESET);
-                    continue;
-                }
-
-                // Синее/Голубое ледяное кольцо
-                int dx = abs(x - player_x);
-                int dy = abs(y - player_y);
-                if (ring_active && (dx <= 1 && dy <= 1) && !(dx == 0 && dy == 0)) {
-                    buf_write(buffer, &idx, COLOR_CYAN "*" COLOR_RESET);
-                    continue;
-                }
-
-                // Зеленая сущность (или Синяя 'X', если заморожена)
-                if (x == entity_x && y == entity_y) {
-                    if (is_frozen) {
-                        buf_write(buffer, &idx, COLOR_BLUE "X" COLOR_RESET);
-                    }
-                    else {
-                        buf_write(buffer, &idx, COLOR_GREEN "s" COLOR_RESET);
-                    }
-                    continue;
-                }
-
-                buffer[idx++] = ' ';
-            }
-            buffer[idx++] = '\n';
-        }
-        buffer[idx] = '\0';
-
-        // Статусная строка с цветными индикаторами
-        char status_bar[128];
-        if (now - last_cast_time < COOLDOWN_MS) {
-            double remain = (double)(COOLDOWN_MS - (now - last_cast_time)) / 1000.0;
-            snprintf(status_bar, sizeof(status_bar), COLOR_GRAY "[CD: %.1fs]" COLOR_RESET, remain);
-        }
-        else {
-            snprintf(status_bar, sizeof(status_bar), COLOR_GREEN "[READY]" COLOR_RESET);
-        }
-
-        char freeze_bar[128] = "";
-        if (is_frozen) {
-            double f_remain = (double)(freeze_end_time - now) / 1000.0;
-            snprintf(freeze_bar, sizeof(freeze_bar), " | " COLOR_CYAN "Entity FROZEN (%.1fs)" COLOR_RESET, f_remain);
-        }
-
-        // 4. FLUSH
-        printf("\033[H%sSkill [E]: %s%s\nControls: WASD | Quit: Q\n", buffer, status_bar, freeze_bar);
-        
-        fflush(stdout);
-
-        // 5. TIMING (~30 FPS)
-        sleep_ms(33);
+    // 1. Выделяем память под массив указателей (строк)
+    map = (char**)malloc(height * sizeof(char*));
+    // 2. В цикле выделяем память под каждую строку (столбцы)
+    for (int i = 0; i < height; i++) {
+        map[i] = (char*)malloc((width) * sizeof(char));
     }
-    
-    restore_terminal();
-    clearerr(stdin);
-    return 0;
+
+    for (int y = 0; y < height; y++)
+    {
+        for (int x = 0; x < width; x++)
+        {
+            if (y == 0 || y == height - 1 || x == 0 || x == width - 1)
+                set_bit(&map[y][x], MAP_BITMASK_WALL, TRUE);
+            else
+                set_bit(&map[y][x], MAP_BITMASK_WALL, FALSE);
+        }
+    }
+
+    *out_height = height;
+    *out_width = width;
+    return map;
 }
 
+//Вычищает из памяти
+void realtime_free_map(uint8_t** map, int height, int width) {
+    for (int y = 0; y < height; y++) {
+        free(map[y]);
+    }
+    free(map);
+}
+
+//Возвращает указатель на мир с игроком
+RealtimeWorld* realtime_get_world(Player* player, uint8_t generate_up_ladder) {
+    RealtimeWorld* world = malloc(sizeof(RealtimeWorld));
+    world->player = player;
+    player->x = 3;
+    player->y = 3;
+
+    world->map = realtime_generate_map(&(world->map_height), &(world->map_width));
+    return world;
+}
+
+void realtime_free_world(RealtimeWorld* world) {
+    free_map(world->map, world->map_height, world->map_width);
+    printf("Память структуры карты по адресу %p освобождена\n", world);
+    free(world);
+}
+
+//Пытается сдвинуть игрока, учитывая коллизию. Изменяет world. Если получилось -> TRUE
+uint8_t realtime_try_move_player(World* world, int direction_x, int direction_y) {
+    int pos_x = world->player->x;
+    int pos_y = world->player->y;
+
+    //Вообще из-за стен по краям этого никогда не случится, но всё же
+    if (pos_x + direction_x < 0) return FALSE;
+    if (pos_x + direction_x >= world->map_width) return FALSE;
+    if (pos_y + direction_y < 0) return FALSE;
+    if (pos_y + direction_y >= world->map_height) return FALSE;
+
+    /*
+    if (!is_cell_blocked(world, pos_x + direction_x, pos_y + direction_y)) {
+        world->player->x = pos_x + direction_x;
+        world->player->y = pos_y + direction_y;
+        return TRUE;
+    }
+    */
+
+    return FALSE;
+}

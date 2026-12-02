@@ -14,6 +14,9 @@
 #endif
 
 void clear_screen() {
+	printf("\033[2J\033[H");
+	fflush(stdout);
+	return;
 #ifdef _WIN32
 	system("cls");
 #else
@@ -309,4 +312,20 @@ void print_char_tree_col(int brightness) {
 }
 void print_char_rock_col(int brightness) {
 	print_char_rock(0, 255 * ((float)(brightness) / 255.0), 255 * ((float)(brightness) / 255.0));
+}
+
+
+void set_bit(uint8_t* source, uint8_t pos, uint8_t value) {
+	pos %= 8;
+	if (value)
+		*source |= (1u << pos);
+	else
+		*source &= ~(1u << pos);
+}
+
+uint8_t get_bit(uint8_t* source, uint8_t pos) {
+	if (*source & (1u << pos))
+		return TRUE;
+	else
+		return FALSE;
 }

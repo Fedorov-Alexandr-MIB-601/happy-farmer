@@ -19,6 +19,7 @@ add_executable(farm_game
     src/player.c
     src/menu.c
     src/realtime.c
+    src/entity.c
 )
 
 # "Математические функции живут в отдельной библиотеке m — подключаем её" - Яндекс Алиса

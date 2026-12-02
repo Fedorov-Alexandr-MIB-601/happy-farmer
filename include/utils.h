@@ -1,6 +1,7 @@
 #pragma once
 #include "structures.h"
 #include "player.h"
+#include <stdint.h>
 //		----	Функции для помощи при выводе и вводе	----
 void clear_screen();
 void print_title();
@@ -39,3 +40,6 @@ void print_char_rock(int r, int g, int b);
 
 void print_char_tree_col(int brightness);
 void print_char_rock_col(int brightness);
+
+void set_bit(uint8_t* source, uint8_t pos, uint8_t value);
+uint8_t get_bit(uint8_t* source, uint8_t pos);
