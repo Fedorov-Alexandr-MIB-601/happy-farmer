@@ -2,7 +2,10 @@
 
 
 typedef enum {
-	EntityPlayer
+	EntityNull,
+	EntityPlayer,
+	EntityRock
+
 } EntityType;
 
 typedef struct {
@@ -21,4 +24,6 @@ typedef struct {
 
 } Entity;
 
+Entity entity_factory_get_default(int x, int y);
 Entity entity_factory_get_player(int x, int y);
+Entity entity_factory_get_rock(int x, int y, int hp);

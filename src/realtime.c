@@ -173,10 +173,26 @@ void realtime_adventure(GameState* game_state) {
 
         for (int y = 0; y < world->map_height; y++) {
             for (int x = 0; x < world->map_width; x++) {
-                if (entity_player->x == x && entity_player->y == y) {
-                    buf_write(buffer, &idx, COLOR_YELLOW "@" COLOR_RESET);
-                    continue;
+
+                uint8_t entity_was_drawn = FALSE;
+                for (int i = 0; i < world->entities_count; i++)
+                {
+                    if (world->entities[i].x == x && world->entities[i].y == y) {
+                        switch (world->entities[i].type) {
+                        case EntityRock:
+                            buf_write(buffer, &idx, COLOR_BLUE "R" COLOR_RESET);
+                            break;
+                        case EntityPlayer:
+                            buf_write(buffer, &idx, COLOR_YELLOW "@" COLOR_RESET);
+                            break;
+                        }
+
+                        entity_was_drawn = TRUE;
+                        break;
+                    }
                 }
+                if (entity_was_drawn) continue;
+                
                 if (get_bit(&(map[y][x]), MAP_BITMASK_WALL)) {
                     buf_write(buffer, &idx, COLOR_GRAY "#" COLOR_RESET);
                     continue;
@@ -259,6 +275,11 @@ RealtimeWorld* realtime_get_world(Player* player, uint8_t generate_up_ladder) {
     world->max_entities_count = intitial_entities_count;
     world->entities_count = 0;
     
+
+    //Спавн Entity
+    spawn_entity(world, entity_factory_get_rock(4, 4, 500));
+
+
     return world;
 }
 
@@ -283,8 +304,10 @@ uint8_t try_move_entity(RealtimeWorld* world, Entity* entity, int direction_x, i
 
 
     if (!get_bit(&(world->map[pos_y + direction_y][pos_x + direction_x]), MAP_BITMASK_COLLISION)) {
+        set_bit(&world->map[entity->y][entity->x], MAP_BITMASK_COLLISION, FALSE);
         entity->x = pos_x + direction_x;
         entity->y = pos_y + direction_y;
+        set_bit(&world->map[entity->y][entity->x], MAP_BITMASK_COLLISION, TRUE);
         return TRUE;
     }
     return FALSE;
@@ -298,5 +321,6 @@ Entity* spawn_entity(RealtimeWorld* world, Entity entity) {
     }
     
     world->entities[world->entities_count] = entity;
+    set_bit(&world->map[entity.y][entity.x], MAP_BITMASK_COLLISION, TRUE);
     return &world->entities[world->entities_count++];
 }
