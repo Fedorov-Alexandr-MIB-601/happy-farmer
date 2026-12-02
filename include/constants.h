@@ -49,7 +49,7 @@ typedef enum {
 #define START_HOUR 8
 
 
-#define MAP_MIN_SIZE 5
+#define MAP_MIN_SIZE 10
 #define MAP_MAX_SIZE 30
 
 

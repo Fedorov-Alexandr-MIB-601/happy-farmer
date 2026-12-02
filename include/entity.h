@@ -1,10 +1,12 @@
 #pragma once
-
+#include "player.h"
 
 typedef enum {
 	EntityNull,
 	EntityPlayer,
-	EntityRock
+	EntityRock,
+	EntityTree,
+	EntityHealbox
 
 } EntityType;
 
@@ -25,5 +27,8 @@ typedef struct {
 } Entity;
 
 Entity entity_factory_get_default(int x, int y);
-Entity entity_factory_get_player(int x, int y);
+Entity entity_factory_get_player(Player* player, int x, int y);
 Entity entity_factory_get_rock(int x, int y, int hp);
+
+Entity entity_factory_get_healbox(int x, int y);
+

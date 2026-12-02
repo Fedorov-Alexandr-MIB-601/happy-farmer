@@ -16,13 +16,13 @@ Entity entity_factory_get_default(int x, int y) {
 	return result;
 }
 
-Entity entity_factory_get_player(int x, int y) {
+Entity entity_factory_get_player(Player* player, int x, int y) {
 	Entity result = entity_factory_get_default(x, y);
 	result.type = EntityPlayer;
 
 	result.attack = 100;
-	result.hp = 100;
-	result.max_hp = 100;
+	result.hp = player->hp;
+	result.max_hp = player->max_hp;
 
 	return result;
 }
@@ -34,6 +34,15 @@ Entity entity_factory_get_rock(int x, int y, int hp) {
 	result.hp = 100;
 	result.max_hp = 100;
 	result.drop_item_id = 2;
+
+	return result;
+}
+
+Entity entity_factory_get_healbox(int x, int y) {
+	Entity result = entity_factory_get_default(x, y);
+	result.type = EntityHealbox;
+
+	result.drop_item_id = -1;
 
 	return result;
 }

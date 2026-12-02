@@ -138,7 +138,7 @@ void realtime_adventure(GameState* game_state) {
     RealtimeWorld* world = realtime_get_world(player, TRUE);
     uint8_t** map = world->map;
 
-    Entity* entity_player = spawn_entity(world, entity_factory_get_player(3, 3));
+    Entity* entity_player = spawn_entity(world, entity_factory_get_player(player, 3, 3));
     
 
 
@@ -152,20 +152,31 @@ void realtime_adventure(GameState* game_state) {
         // 1. INPUT
         char key = read_key();
         if (key == 'q' || key == 'Q') running = FALSE;
+        int x_dir = 0;
+        int y_dir = 0;
         if (key == 'w' || key == 'W') { 
-            try_move_entity(world, entity_player, 0, -1);
+            x_dir = 0;
+            y_dir = -1;
         }
         if (key == 'a' || key == 'A') {
-            try_move_entity(world, entity_player, -1, 0);
+            x_dir = -1;
+            y_dir = 0;
         }
         if (key == 's' || key == 'S') {
-            try_move_entity(world, entity_player, 0, 1);
+            x_dir = 0;
+            y_dir = 1;
         }
         if (key == 'd' || key == 'D') {
-            try_move_entity(world, entity_player, 1, 0);
+            x_dir = 1;
+            y_dir = 0;
         }
-        // 2. UPDATE
 
+        // 2. UPDATE
+        if (try_move_entity(world, entity_player, x_dir, y_dir)) {
+            delta_stamina(player, -1);
+            delta_hp(player, -1);
+            try_process_trigger(world, entity_player->x, entity_player->y);
+        }
         // 3. RENDER
 
         
@@ -175,15 +186,21 @@ void realtime_adventure(GameState* game_state) {
             for (int x = 0; x < world->map_width; x++) {
 
                 uint8_t entity_was_drawn = FALSE;
+                if (entity_player->x == x && entity_player->y == y) {
+                    buf_write(buffer, &idx, COLOR_YELLOW "@" COLOR_RESET);
+                    continue;
+                }
                 for (int i = 0; i < world->entities_count; i++)
                 {
                     if (world->entities[i].x == x && world->entities[i].y == y) {
-                        switch (world->entities[i].type) {
+                        if (!world->entities[i].is_alive) break;
+
+                        switch (world->entities[i].type) { 
                         case EntityRock:
                             buf_write(buffer, &idx, COLOR_BLUE "R" COLOR_RESET);
                             break;
-                        case EntityPlayer:
-                            buf_write(buffer, &idx, COLOR_YELLOW "@" COLOR_RESET);
+                        case EntityHealbox:
+                            buf_write(buffer, &idx, COLOR_GREEN "+" COLOR_RESET);
                             break;
                         }
 
@@ -209,6 +226,7 @@ void realtime_adventure(GameState* game_state) {
 
         // 4. FLUSH
         printf("\033[H%s\n", buffer);
+        print_adventure_hud(game_state);
 
         fflush(stdout);
 
@@ -278,6 +296,8 @@ RealtimeWorld* realtime_get_world(Player* player, uint8_t generate_up_ladder) {
 
     //Спавн Entity
     spawn_entity(world, entity_factory_get_rock(4, 4, 500));
+    spawn_entity(world, entity_factory_get_healbox(5, 5));
+
 
 
     return world;
@@ -321,6 +341,54 @@ Entity* spawn_entity(RealtimeWorld* world, Entity entity) {
     }
     
     world->entities[world->entities_count] = entity;
-    set_bit(&world->map[entity.y][entity.x], MAP_BITMASK_COLLISION, TRUE);
+
+    uint8_t bitmask = -1;
+    switch (entity.type) {
+    case EntityRock:
+        bitmask = MAP_BITMASK_COLLISION;
+        break;
+    case EntityTree:
+        bitmask = MAP_BITMASK_COLLISION;
+        break;
+    case EntityPlayer:
+        bitmask = MAP_BITMASK_COLLISION;
+        break;
+    case EntityHealbox:
+        bitmask = MAP_BITMASK_TRIGGER;
+        break;
+    }
+
+    if (bitmask != -1)
+        set_bit(&world->map[entity.y][entity.x], bitmask, TRUE);
+
     return &world->entities[world->entities_count++];
+}
+
+Entity* find_entity_by_pos(RealtimeWorld* world, int x, int y) {
+    //Там вообще никого нет, нет даже смысла искать
+    if (!get_bit(&world->map[y][x], MAP_BITMASK_COLLISION) && !get_bit(&world->map[y][x], MAP_BITMASK_TRIGGER)) return NULL;
+
+    for (int i = 0; i < world->entities_count; i++) {
+        if (world->entities[i].x == x && world->entities[i].y == y) {
+            return &world->entities[i];
+        }
+    }
+    return NULL;
+}
+
+uint8_t try_process_trigger(RealtimeWorld* world, int x, int y) {
+    Entity* entity = find_entity_by_pos(world, x, y);
+    if (entity == NULL) return FALSE;
+
+    switch (entity->type) {
+    case EntityHealbox:
+        if (entity->is_alive) {
+            delta_hp(world->player, 25);
+            entity->is_alive = FALSE;
+        }
+        entity->x = -1;
+        entity->y = -1;
+        return TRUE;
+    }
+    return FALSE;
 }
