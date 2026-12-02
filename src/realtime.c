@@ -140,7 +140,13 @@ void realtime_adventure(GameState* game_state) {
 
         // 1. INPUT
         char key = read_key();
-        if (key == 'q' || key == 'Q') running = FALSE;
+        if (key == 'q' || key == 'Q') {
+            Entity* exit = find_entity_trigger_by_pos(world, world->entity_player->x, world->entity_player->y);
+            if (exit != NULL) {
+                if (exit->type == EntityLadderUp)
+                    running = FALSE;
+            }
+        }
         int x_dir = 0;
         int y_dir = 0;
         if (key == 'w' || key == 'W') { 
@@ -164,7 +170,7 @@ void realtime_adventure(GameState* game_state) {
         if (try_move_entity(world, world->entity_player, x_dir, y_dir)) {
             delta_stamina(player, -1);
             delta_hp(player, -1);
-            try_process_trigger(&world, world->entity_player->x, world->entity_player->y);
+            try_process_trigger(game_state, &world, world->entity_player->x, world->entity_player->y);
         }
         // 3. RENDER
 
@@ -230,6 +236,8 @@ void realtime_adventure(GameState* game_state) {
         sleep_ms(33);
     }
     free(buffer);
+
+    realtime_free_world(world);
 
     restore_terminal();
     clearerr(stdin);
@@ -382,7 +390,7 @@ Entity* find_entity_trigger_by_pos(RealtimeWorld* world, int x, int y) {
     return NULL;
 }
 
-uint8_t try_process_trigger(RealtimeWorld** pworld, int x, int y)
+uint8_t try_process_trigger(GameState* game_state, RealtimeWorld** pworld, int x, int y)
 {
     RealtimeWorld* world = *pworld;
     Entity* entity = find_entity_trigger_by_pos(world, x, y);
@@ -405,7 +413,7 @@ uint8_t try_process_trigger(RealtimeWorld** pworld, int x, int y)
 
         realtime_free_world(world);
         *pworld = realtime_get_world(player, TRUE);
-
+        game_state->adventure_depth++;
         clear_screen();
         return TRUE;
     }
