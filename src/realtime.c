@@ -164,7 +164,7 @@ void realtime_adventure(GameState* game_state) {
         if (try_move_entity(world, world->entity_player, x_dir, y_dir)) {
             delta_stamina(player, -1);
             delta_hp(player, -1);
-            try_process_trigger(world, world->entity_player->x, world->entity_player->y);
+            try_process_trigger(&world, world->entity_player->x, world->entity_player->y);
         }
         // 3. RENDER
 
@@ -382,9 +382,13 @@ Entity* find_entity_trigger_by_pos(RealtimeWorld* world, int x, int y) {
     return NULL;
 }
 
-uint8_t try_process_trigger(RealtimeWorld* world, int x, int y) {
+uint8_t try_process_trigger(RealtimeWorld** pworld, int x, int y)
+{
+    RealtimeWorld* world = *pworld;
     Entity* entity = find_entity_trigger_by_pos(world, x, y);
-    if (entity == NULL) return FALSE;
+
+    if (entity == NULL)
+        return FALSE;
 
     switch (entity->type) {
     case EntityHealbox:
@@ -395,14 +399,16 @@ uint8_t try_process_trigger(RealtimeWorld* world, int x, int y) {
         entity->x = -1;
         entity->y = -1;
         return TRUE;
-    case EntityLadderDown:
-        ;
-        Player* pl_tmp = world->player;
+
+    case EntityLadderDown: {
+        Player* player = world->player;
 
         realtime_free_world(world);
-        world = realtime_get_world(pl_tmp, TRUE);
+        *pworld = realtime_get_world(player, TRUE);
+
         clear_screen();
         return TRUE;
+    }
     }
 
     return FALSE;
