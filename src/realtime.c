@@ -134,6 +134,12 @@ void realtime_adventure(GameState* game_state) {
     // Буфер увеличен до 32768 байт для хранения невидимых ANSI escape-байт
     char* buffer = malloc(32768 * sizeof(char));
 
+    char special_message_buffer[256]= {' '};
+    for (int i = 0; i < 255; i++)
+        special_message_buffer[i] = ' ';
+    special_message_buffer[255] = '\0';
+
+
     uint8_t running = TRUE;
     while (running) {
         uint64_t now = get_time_ms();
@@ -167,10 +173,46 @@ void realtime_adventure(GameState* game_state) {
         }
 
         // 2. UPDATE
+        int* p_player_pos_x = &world->entities[world->entity_player_index].x;
+        int* p_player_pos_y = &world->entities[world->entity_player_index].y;
+
+
+
         if (try_move_entity(world, &world->entities[world->entity_player_index], x_dir, y_dir)) {
+            for (int i = 0; i < 255; i++)
+                special_message_buffer[i] = ' ';
+            special_message_buffer[255] = '\0';
+
             delta_stamina(player, -1);
             delta_hp(player, -1);
-            try_process_trigger(game_state, &world, world->entities[world->entity_player_index].x, world->entities[world->entity_player_index].y);
+
+            try_process_trigger(game_state, &world, *p_player_pos_x, *p_player_pos_y);
+            p_player_pos_x = &world->entities[world->entity_player_index].x; //Ссылка на world может быть устаревшей
+            p_player_pos_y = &world->entities[world->entity_player_index].y;
+
+            if (realtime_is_cell_creaking(world, *p_player_pos_x, *p_player_pos_y)) {
+                if (get_bit(&world->map[*p_player_pos_y][*p_player_pos_x], MAP_BITMASK_CREAKING_REVEALED)) {
+                    if (rand_top(100) < 50) {
+                        realtime_next_floor(game_state, &world);
+                    }
+                    else {
+                        int index = 0;
+                        buf_write(special_message_buffer, &index, COLOR_RED "ПОЛ СКРИПИТ!\n" COLOR_RESET);
+                        special_message_buffer[255] = '\0';
+                    }
+
+                }
+                else {
+                    set_bit(&world->map[*p_player_pos_y][*p_player_pos_x], MAP_BITMASK_CREAKING_REVEALED, TRUE);
+                    int index = 0;
+                    buf_write(special_message_buffer, &index, COLOR_RED "ОСТОРОЖНО! СКРИПУЧИЙ ПОЛ!\n" COLOR_RESET);
+
+                }
+            }
+
+            
+
+            
         }
         // 3. RENDER
 
@@ -226,8 +268,14 @@ void realtime_adventure(GameState* game_state) {
                     continue;
                 }
                 else {
-                    buf_write(buffer, &idx, COLOR_GRAY "." COLOR_RESET);
-                    continue;
+                    if (realtime_is_cell_creaking(world, x, y) && get_bit(&(world->map[y][x]), MAP_BITMASK_CREAKING_REVEALED)) {
+                        buf_write(buffer, &idx, COLOR_GRAY "," COLOR_RESET);
+                        continue;
+                    }
+                    else {
+                        buf_write(buffer, &idx, COLOR_GRAY "." COLOR_RESET);
+                        continue;
+                    }
                 }
                 continue;
             }
@@ -236,8 +284,9 @@ void realtime_adventure(GameState* game_state) {
         buffer[idx] = '\0';
 
         // 4. FLUSH
-        printf("\033[H%s\n", buffer);
+        printf("\033[H%s\n%s\n", buffer, special_message_buffer);
         print_adventure_hud(game_state);
+        printf("\nХодить на WASD\n\n");
 
         fflush(stdout);
 
@@ -277,6 +326,16 @@ uint8_t** realtime_generate_map(int* out_height, int* out_width) {
                 set_bit(&map[y][x], MAP_BITMASK_COLLISION, TRUE);
                 continue;
             }
+            if (rand_top(100) < 10) {
+                set_bit(&map[y][x], MAP_BITMASK_CREAKING, TRUE);
+                set_bit(&map[y][x], MAP_BITMASK_CREAKING_REVEALED, FALSE);
+            }
+            else {
+                set_bit(&map[y][x], MAP_BITMASK_CREAKING, FALSE);
+                set_bit(&map[y][x], MAP_BITMASK_CREAKING_REVEALED, FALSE);
+
+            }
+
         }
     }
 
@@ -425,6 +484,7 @@ Entity* find_entity_trigger_by_pos(RealtimeWorld* world, int x, int y) {
     return NULL;
 }
 
+//ОЧЕНЬ ОПАСНО!!! Может изменить указатель world
 uint8_t try_process_trigger(GameState* game_state, RealtimeWorld** pworld, int x, int y)
 {
     RealtimeWorld* world = *pworld;
@@ -445,17 +505,22 @@ uint8_t try_process_trigger(GameState* game_state, RealtimeWorld** pworld, int x
         return TRUE;
 
     case EntityLadderDown: {
-        Player* player = world->player;
-
-        realtime_free_world(world);
-        *pworld = realtime_get_world(player, TRUE);
-        game_state->adventure_depth++;
-        clear_screen();
+        realtime_next_floor(game_state, pworld);
         return TRUE;
     }
     }
 
     return FALSE;
+}
+
+void realtime_next_floor(GameState* game_state, RealtimeWorld** pworld) {
+    RealtimeWorld* world = *pworld;
+    Player* player = world->player;
+
+    realtime_free_world(world);
+    *pworld = realtime_get_world(player, TRUE);
+    game_state->adventure_depth++;
+    clear_screen();
 }
 
 uint8_t realtime_is_cell_collision_empty(RealtimeWorld* world, int x, int y) {
@@ -525,4 +590,10 @@ uint8_t realtime_get_random_empty_cell(RealtimeWorld* world, int* out_x, int* ou
     free(x_tmp);
     free(y_tmp);
     return TRUE;
+}
+
+uint8_t realtime_is_cell_creaking(RealtimeWorld* world, int x, int y) {
+    if (get_bit(&(world->map[y][x]), MAP_BITMASK_CREAKING))
+        return TRUE;
+    return FALSE;
 }
