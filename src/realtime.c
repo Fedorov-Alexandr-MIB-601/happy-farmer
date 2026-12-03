@@ -15,7 +15,7 @@
 
 static DWORD WINAPI play_sound_async(LPVOID lpParam) {
     DWORD freq = (DWORD)(uintptr_t)lpParam;
-    Beep(freq, 25);
+    Beep(freq, 100);
     return 0;
 }
 
@@ -301,11 +301,18 @@ RealtimeWorld* realtime_get_world(Player* player, uint8_t generate_up_ladder) {
     //Спавн Entity
     world->entity_player = spawn_entity(world, entity_factory_get_player(player, 3, 3));
 
-    spawn_entity(world, entity_factory_get_rock(4, 4, 500));
-    spawn_entity(world, entity_factory_get_default(EntityHealbox, 5, 5));
-    spawn_entity(world, entity_factory_get_default(EntityLadderDown, 1, 1));
+    int rand_x, rand_y;
+    realtime_get_random_empty_cell(world, &rand_x, &rand_y);
+    spawn_entity(world, entity_factory_get_rock(rand_x, rand_y, 500));
+
+    realtime_get_random_empty_cell(world, &rand_x, &rand_y);
+    spawn_entity(world, entity_factory_get_default(EntityHealbox, rand_x, rand_y));
+
+    realtime_get_random_empty_cell(world, &rand_x, &rand_y);
+    spawn_entity(world, entity_factory_get_default(EntityLadderDown, rand_x, rand_y));
     if (generate_up_ladder)
-        spawn_entity(world, entity_factory_get_default(EntityLadderUp, 2, 1));
+        realtime_get_random_empty_cell(world, &rand_x, &rand_y);
+        spawn_entity(world, entity_factory_get_default(EntityLadderUp, rand_x, rand_y));
 
 
 
@@ -406,6 +413,7 @@ uint8_t try_process_trigger(GameState* game_state, RealtimeWorld** pworld, int x
         }
         entity->x = -1;
         entity->y = -1;
+        emit_beep(440);
         return TRUE;
 
     case EntityLadderDown: {
@@ -420,4 +428,60 @@ uint8_t try_process_trigger(GameState* game_state, RealtimeWorld** pworld, int x
     }
 
     return FALSE;
+}
+
+uint8_t realtime_is_cell_collision_empty(RealtimeWorld* world, int x, int y) {
+    if (get_bit(&world->map[y][x], MAP_BITMASK_COLLISION))
+        return FALSE;
+    return TRUE;
+}
+
+uint8_t realtime_get_first_empty_cell(RealtimeWorld* world, int* out_x, int* out_y) {
+    for (int y = 0; y < world->map_height; y++)
+    {
+        for (int x = 0; x < world->map_width; x++)
+        {
+            if (realtime_is_cell_collision_empty(world, x, y)) {
+                *out_x = x;
+                *out_y = y;
+                return TRUE;
+            }
+        }
+    }
+
+    *out_x = -1;
+    *out_y = -1;
+    return FALSE;
+}
+
+uint8_t realtime_get_random_empty_cell(RealtimeWorld* world, int* out_x, int* out_y) {
+    int* x_tmp = calloc(world->map_width * world->map_height, sizeof(int));
+    int* y_tmp = calloc(world->map_width * world->map_height, sizeof(int));
+
+    int empty_count = 0;
+    for (int y = 0; y < world->map_height; y++)
+    {
+        for (int x = 0; x < world->map_width; x++)
+        {
+            if (realtime_is_cell_collision_empty(world, x, y)) {
+                x_tmp[empty_count] = x;
+                y_tmp[empty_count] = y;
+                empty_count++;
+            }
+        }
+    }
+    if (empty_count == 0) {
+        free(x_tmp);
+        free(y_tmp);
+        *out_x = -1;
+        *out_y = -1;
+        return FALSE;
+    }
+
+    int index = rand_top(empty_count);
+    *out_x = x_tmp[index];
+    *out_y = y_tmp[index];
+
+    free(x_tmp);
+    free(y_tmp);
 }

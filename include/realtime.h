@@ -55,3 +55,10 @@ Entity* find_entity_by_pos(RealtimeWorld* world, int x, int y);
 
 uint8_t try_process_trigger(GameState* game_state, RealtimeWorld** world, int x, int y);
 Entity* find_entity_trigger_by_pos(RealtimeWorld* world, int x, int y);
+
+
+uint8_t realtime_get_first_empty_cell(RealtimeWorld* world, int* out_x, int* out_y);
+uint8_t realtime_get_random_empty_cell(RealtimeWorld* world, int* out_x, int* out_y);
+
+
+uint8_t realtime_is_cell_collision_empty(RealtimeWorld* world, int x, int y);
