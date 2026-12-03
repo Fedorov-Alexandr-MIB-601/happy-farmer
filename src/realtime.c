@@ -122,7 +122,7 @@ void realtime_adventure(GameState* game_state) {
     init_terminal();
     printf("\033[?25l\033[2J");
 
-    game_state->adventure_depth = 0;
+    game_state->adventure_depth = 1;
 
     Player* player = game_state->player;
 
@@ -193,7 +193,13 @@ void realtime_adventure(GameState* game_state) {
             if (realtime_is_cell_creaking(world, *p_player_pos_x, *p_player_pos_y)) {
                 if (get_bit(&world->map[*p_player_pos_y][*p_player_pos_x], MAP_BITMASK_CREAKING_REVEALED)) {
                     if (rand_top(100) < 50) {
-                        realtime_next_floor(game_state, &world);
+                        realtime_next_floor(game_state, &world, FALSE);
+                        delta_stamina(player, -5);
+                        delta_hp(player, -15);
+                        int index = 0;
+                        buf_write(special_message_buffer, &index, COLOR_RED "ТЫ ПРОВАЛИЛСЯ!\n" COLOR_RESET);
+                        special_message_buffer[255] = '\0';
+                        emit_beep(880);
                     }
                     else {
                         int index = 0;
@@ -212,7 +218,17 @@ void realtime_adventure(GameState* game_state) {
 
             
 
-            
+               
+        }
+
+        if (game_state->current_hour == 2 || player->hp == 0 || player->stamina == 0) {
+            running = FALSE;
+            redraw_to_header();
+            printf("Злобные спасательные корпорации и большая фарма\nукрали у тебя ");
+            print_colored_gold(player->gold / 2);
+            printf(" пока ты был в отключке :(\n");
+            player->gold /= 2;
+            break;
         }
         // 3. RENDER
 
@@ -505,7 +521,14 @@ uint8_t try_process_trigger(GameState* game_state, RealtimeWorld** pworld, int x
         return TRUE;
 
     case EntityLadderDown: {
-        realtime_next_floor(game_state, pworld);
+        int reward = BASE_GOLD_MULITPLIER * game_state->adventure_depth;
+        float bonus = 1;
+        if (game_state->player->lantern.light_mode == LIGHTMODE_BRIGHT)
+            bonus = 1.5;
+
+        game_state->player->gold += (int)((float)(reward)*bonus);
+        game_state->current_hour++;
+        realtime_next_floor(game_state, pworld, TRUE);
         return TRUE;
     }
     }
@@ -513,12 +536,12 @@ uint8_t try_process_trigger(GameState* game_state, RealtimeWorld** pworld, int x
     return FALSE;
 }
 
-void realtime_next_floor(GameState* game_state, RealtimeWorld** pworld) {
+void realtime_next_floor(GameState* game_state, RealtimeWorld** pworld, uint8_t generate_up_ladder) {
     RealtimeWorld* world = *pworld;
     Player* player = world->player;
 
     realtime_free_world(world);
-    *pworld = realtime_get_world(player, TRUE);
+    *pworld = realtime_get_world(player, generate_up_ladder);
     game_state->adventure_depth++;
     clear_screen();
 }

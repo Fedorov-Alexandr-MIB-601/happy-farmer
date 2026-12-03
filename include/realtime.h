@@ -67,4 +67,4 @@ uint8_t realtime_is_cell_trigger_empty(RealtimeWorld* world, int x, int y);
 uint8_t realtime_is_cell_empty(RealtimeWorld* world, int x, int y);
 uint8_t realtime_is_cell_creaking(RealtimeWorld* world, int x, int y);
 
-void realtime_next_floor(GameState* game_state, RealtimeWorld** pworld);
+void realtime_next_floor(GameState* game_state, RealtimeWorld** pworld, uint8_t generate_up_ladder);

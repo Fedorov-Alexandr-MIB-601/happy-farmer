@@ -266,7 +266,7 @@ void print_adventure_hud(GameState* game_state) {
 	print_colored_fraction(game_state->player->stamina, game_state->player->max_stamina);
 	printf(" | Золото: \033[33m%dG\033[0m", game_state->player->gold);
 	printf(" | Этаж: \033[36m%d\033[0m", game_state->adventure_depth);
-	printf(" | Время: %s", get_military_time(game_state->current_hour));
+	printf(" | Время: %s     ", get_military_time(game_state->current_hour));
 	printf("\n\n");
 	printf("Фонарь: ");
 	print_light_mode(game_state->player->lantern.light_mode);
@@ -274,6 +274,7 @@ void print_adventure_hud(GameState* game_state) {
 	printf(" | Расход: \033[38;2;255;255;%dm%d\033[0m", yellowness, game_state->player->lantern.light_mode);
 	printf(" | Керосин: ");
 	print_colored_fraction(game_state->player->lantern.kerosene, game_state->player->lantern.max_kerosene);
+	printf("     ");
 }
 
 void print_light_mode(LightMode light_mode) {
