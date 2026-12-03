@@ -287,10 +287,10 @@ void realtime_adventure(GameState* game_state) {
                     threshold = 8;
                     break;
                 case LIGHTMODE_NORMAL:
-                    threshold = 16;
+                    threshold = 15;
                     break;
                 case LIGHTMODE_BRIGHT:
-                    threshold = 32;
+                    threshold = 31;
                     break;
                 }
                 if (sqrt(dist_x * dist_x + dist_y * dist_y) > threshold) {
