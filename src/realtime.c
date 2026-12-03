@@ -45,7 +45,6 @@ void realtime_adventure(GameState* game_state) {
     int special_buffer_index = 0;
     char special_message_buffer[256]= {' '};
     
-
     uint8_t running = TRUE;
     while (running) {
         uint64_t now = get_time_ms();
@@ -114,7 +113,6 @@ void realtime_adventure(GameState* game_state) {
 
         if (try_move_entity(world, &world->entities[world->entity_player_index], x_dir, y_dir)) {
             delta_stamina(player, -1);
-            delta_hp(player, -1);
             world->entities[world->entity_player_index].hp = player->hp;
 
             lantern_decrement_kerosine(&(player->lantern));
@@ -186,7 +184,31 @@ void realtime_adventure(GameState* game_state) {
                         }
                     }
                     else { //Monster
-                        start_fight(game_state, &world->entities[world->entity_player_index], entity);
+                        FightResult fight_result = start_fight(game_state, &world->entities[world->entity_player_index], entity);
+                        switch (fight_result) {
+                        case FIGHT_RESULT_VICTORY:
+                            entity->is_alive = FALSE;
+                            set_bit(&world->map[entity->y][entity->x], MAP_BITMASK_COLLISION, FALSE);
+                            entity->x = -1;
+                            entity->y = -1;
+                            buf_write(special_message_buffer, &special_buffer_index, COLOR_DARK_RED "МОНСТР УБИТ " COLOR_RESET);
+                            if (add_item(player, entity->drop_item_id)) {
+                                buf_write(special_message_buffer, &special_buffer_index, COLOR_GREEN "Получен предмет " COLOR_RESET);
+                                buf_write(special_message_buffer, &special_buffer_index, game_state->item_id_to_name[entity->drop_item_id]);
+                                buf_write(special_message_buffer, &special_buffer_index, COLOR_GREEN "! " COLOR_RESET);
+                            }
+                            break;
+                        case FIGHT_RESULT_SPARE:
+                            entity->is_alive = FALSE;
+                            set_bit(&world->map[entity->y][entity->x], MAP_BITMASK_COLLISION, FALSE);
+                            entity->x = -1;
+                            entity->y = -1;
+                            buf_write(special_message_buffer, &special_buffer_index, COLOR_DARK_GREEN "Ты пощадил монстра" COLOR_RESET);
+                            break;
+                        case FIGHT_RESULT_FLEE:
+                            buf_write(special_message_buffer, &special_buffer_index, COLOR_DARK_YELLOW "Ты убежал" COLOR_RESET);
+                            break;
+                        }
                     }
 
                 }
@@ -425,7 +447,7 @@ RealtimeWorld* realtime_get_world(Player* player, uint8_t generate_up_ladder) {
     for (int i = 0; i < rand_range(1, 5 + surface / 100); i++)
     {
         realtime_get_random_empty_cell(world, &rand_x, &rand_y);
-        spawn_entity(world, entity_factory_get_monster(rand_x, rand_y, 10, 10, 5, 5));
+        spawn_entity(world, entity_factory_get_monster(rand_x, rand_y, 50, 50, 10, 10));
     }
     
 

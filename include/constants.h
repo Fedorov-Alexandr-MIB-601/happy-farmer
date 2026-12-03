@@ -74,6 +74,6 @@ extern int COST_KEROSENE;
 #define COLOR_DARK_RED     "\033[31m"
 #define COLOR_DARK_GREEN   "\033[32m"
 #define COLOR_DARK_YELLOW  "\033[33m"
-
+#define COLOR_DARK_BLUE    "\033[34m"
 
 #define COLOR_ORANGE "\033[38;5;208m"

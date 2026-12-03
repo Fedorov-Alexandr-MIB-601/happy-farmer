@@ -8,9 +8,9 @@
 
 
 #include "utils.h"
-void start_fight(GameState* game_state, Entity* player_entity, Entity* monster_entity) {
-	//restore_terminal();
+FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* monster_entity) {
 	clear_screen();
+	FightResult result = FALSE;
 
 	char* art;
 	FILE* file = fopen("assets/monster_art.txt", "r");
@@ -23,7 +23,15 @@ void start_fight(GameState* game_state, Entity* player_entity, Entity* monster_e
 		strcpy(art, placeholder);
 	}
 
+	uint8_t can_spare = FALSE;
+	if ((float)monster_entity->hp / (float)monster_entity->max_hp < 0.3) {
+		can_spare = TRUE;
+	}
+	int snowgrave_left = 0;
+
 	int selected = 0;
+	int magic_selected = 0;
+	int spare_selected = 0;
 	FightMenu fight_menu = FIGHT_MENU_MAIN;
 
 	uint8_t running = TRUE;
@@ -41,6 +49,16 @@ void start_fight(GameState* game_state, Entity* player_entity, Entity* monster_e
 				selected %= 4;
 				emit_beep(680);
 				break;
+			case FIGHT_MENU_MAGIC:
+				magic_selected += 1;
+				magic_selected %= 2;
+				emit_beep(680);
+				break;
+			case FIGHT_MENU_SPARE:
+				spare_selected += 1;
+				spare_selected %= 2;
+				emit_beep(680);
+				break;
 			}
 		}
 		if (key == 'a' || key == 'A') {
@@ -48,6 +66,16 @@ void start_fight(GameState* game_state, Entity* player_entity, Entity* monster_e
 			case FIGHT_MENU_MAIN:
 				selected -= 1;
 				selected = (selected + 4) % 4;
+				emit_beep(680);
+				break;
+			case FIGHT_MENU_MAGIC:
+				magic_selected -= 1;
+				magic_selected = (magic_selected + 2) % 2;
+				emit_beep(680);
+				break;
+			case FIGHT_MENU_SPARE:
+				spare_selected -= 1;
+				spare_selected = (spare_selected + 2) % 2;
 				emit_beep(680);
 				break;
 			}
@@ -70,20 +98,190 @@ void start_fight(GameState* game_state, Entity* player_entity, Entity* monster_e
 				emit_beep(800);
 				emit_beep(400);
 				emit_beep(200);
-				EA_attacks_EB(player_entity, monster_entity);
+
+				sleep_ms(500);
+				player_attacks_monster(player_entity, monster_entity, 0);
+				emit_beep(400);
+				if (monster_entity->hp > 0 && snowgrave_left <= 0) {
+					monster_attacks_player(player_entity, monster_entity, 0);
+					game_state->player->hp = player_entity->hp;
+					emit_beep(300);
+					emit_beep(500);
+					emit_beep(300);
+				}
+				sleep_ms(250);
+				snowgrave_left--;
+
+				fight_menu = FIGHT_MENU_MAIN;
+				if (monster_entity->hp == 0) {
+					emit_beep(400);
+					emit_beep(200);
+					emit_beep(400);
+					emit_beep(200);
+					emit_beep(400);
+					emit_beep(200);
+					fight_menu = FIGHT_MENU_VICTORY;
+					running = FALSE;
+					result = FIGHT_RESULT_VICTORY;
+				}
+				
+				break;
+
+			case FIGHT_MENU_DEFENCE:
+				emit_beep(120);
+				emit_beep(220);
+				emit_beep(120);
+				sleep_ms(250);
+				emit_beep(320);
+				emit_beep(420);
+
+				if (snowgrave_left <= 0) {
+					monster_attacks_player(player_entity, monster_entity, 10);
+				}
+				snowgrave_left--;
+				game_state->player->hp = player_entity->hp;
+
+				delta_stamina(game_state->player, 10);
+				fight_menu = FIGHT_MENU_MAIN;
+				break;
+			case FIGHT_MENU_MAGIC:
+				if (magic_selected == 0) {
+					if (game_state->player->stamina >= 25) {
+						emit_beep(520);
+						sleep_ms(250);
+						emit_beep(670);
+						sleep_ms(250);
+						emit_beep(820);
+
+						delta_hp(game_state->player, rand_range(30, 41));
+						player_entity->hp = game_state->player->hp;
+
+						delta_stamina(game_state->player, -25);
+						emit_beep(1020);
+
+						if (monster_entity->hp > 0 && snowgrave_left <= 0) {
+							monster_attacks_player(player_entity, monster_entity, 0);
+							game_state->player->hp = player_entity->hp;
+							emit_beep(300);
+							emit_beep(500);
+							emit_beep(300);
+						}
+						snowgrave_left--;
+						fight_menu = FIGHT_MENU_MAIN;
+					}
+					else {
+						emit_beep(120);
+					}
+				}
+				else if (magic_selected == 1) {
+					if (game_state->player->stamina >= 30) {
+						for (int i = 0; i < 4; i++)
+						{
+							emit_beep(520);
+							sleep_ms(50);
+							emit_beep(670);
+							sleep_ms(50);
+							emit_beep(820);
+							sleep_ms(50);
+							emit_beep(670);
+							sleep_ms(50);
+						}
+						delta_stamina(game_state->player, -30);
+						snowgrave_left = 2;
+						emit_beep(1520);
+
+						fight_menu = FIGHT_MENU_MAIN;
+					}
+					else {
+						emit_beep(120);
+					}
+				}
+				break;
+
+			case FIGHT_MENU_SPARE:
+				if (spare_selected == 0) {
+					if (can_spare) {
+
+						fight_menu = FIGHT_MENU_VICTORY_SPARE;
+						running = FALSE;
+						result = FIGHT_RESULT_SPARE;
+					}
+					else {
+						emit_beep(120);
+					}
+				}
+				else if (spare_selected == 1) {
+					if (game_state->player->stamina >= 35) {
+						for (int i = 0; i < 2; i++)
+						{
+							emit_beep(120);
+							sleep_ms(150);
+							emit_beep(200);
+							sleep_ms(150);
+						}
+						delta_stamina(game_state->player, -35);
+						emit_beep(100);
+
+						fight_menu = FIGHT_MENU_FLEE;
+						running = FALSE;
+						result = FIGHT_RESULT_FLEE;
+					}
+					else {
+						emit_beep(120);
+					}
+				}
 				break;
 			}
 		}
 
-		//2. Отрисовка
-		printf("\033[H%s\n\n", art);
+		//2. Обработка
+		if ((float)monster_entity->hp / (float)monster_entity->max_hp < 0.3) {
+			can_spare = TRUE;
+		}
+
+		//3. Отрисовка
+		if (snowgrave_left > 0) printf(COLOR_CYAN);
+		printf("\033[H%s\n\n" COLOR_RESET, art);
 
 		switch (fight_menu) {
 		case FIGHT_MENU_MAIN:
-			printf("\n                КТОТАКОПС преграждает вам путь!\n\n");
+			if (can_spare)
+				printf("\n                " COLOR_DARK_YELLOW "КТОТАКОПС" COLOR_RESET " безмятежно улыбается!\n                                                      \n");
+			else {
+				if (snowgrave_left > 0) {
+					printf("\n                КТОТАКОПС замёрзше  улыбается!\n                                                      \n");
+				}
+				else
+				switch (rand_top(7)) {
+				case 0:
+					printf("\n                КТОТАКОПС безумно   улыбается!\n                                                      \n");
+					break;
+				case 1:
+					printf("\n                КТОТАКОПС смешно    улыбается!\n                                                      \n");
+					break;
+				case 2:
+					printf("\n                КТОТАКОПС задумчиво улыбается!\n                                                      \n");
+					break;
+				case 3:
+					printf("\n                КТОТАКОПС глупо     улыбается!\n                                                      \n");
+					break;
+				case 4:
+					printf("\n                КТОТАКОПС да да да  улыбается!\n                                                      \n");
+					break;
+				case 5:
+					printf("\n                КТОТАКОПС улыбается улыбается!\n                                                      \n");
+					break;
+				case 6:
+					printf("\n                КТОТАКОПС круто     улыбается!\n                                                      \n");
+					break;
+				}
+			}
 			break;
 		case FIGHT_MENU_FIGHT:
-			printf("\n              \033[31m♥\033[0m КТОТАКОПС ");
+			if (can_spare)
+				printf("\n              \033[31m♥\033[0m " COLOR_DARK_YELLOW "КТОТАКОПС " COLOR_RESET);
+			else
+				printf("\n              \033[31m♥\033[0m КТОТАКОПС ");
 			for (int i = 1; i <= 10; i++)
 			{
 				if ((float)(i) / 10.0 <= (float)monster_entity->hp / (float)monster_entity->max_hp)
@@ -91,7 +289,61 @@ void start_fight(GameState* game_state, Entity* player_entity, Entity* monster_e
 				else
 					printf(COLOR_DARK_RED "█");
 			}
-			printf(COLOR_RESET "                                                \n\n");
+			printf(COLOR_RESET " ");
+			print_colored_fraction(monster_entity->hp, monster_entity->max_hp);
+			printf("                                                \n\n");
+			break;
+
+		case FIGHT_MENU_DEFENCE:
+			printf("\n              \033[31m♥\033[0m Защищаться и получить +10 ОВ");
+			printf("                                                \n\n");
+			break;
+		case FIGHT_MENU_MAGIC:
+			if (magic_selected == 0) {
+				printf("\n    \033[31m♥\033[0m Лечащае слово            Снежная могила         ");
+				printf("\n      25 ОВ  Восстанавливает от 30 до 40 здоровья         \n");
+			}
+			else if (magic_selected == 1) {
+				printf("\n      Лечащае слово          \033[31m♥\033[0m Снежная могила         ");
+				printf("\n      30 ОВ  Замораживает противника на 2 хода         \n");
+			}
+			break;
+		case FIGHT_MENU_SPARE:
+			if (spare_selected == 0) {
+				printf("\n    \033[31m♥\033[0m Пощадить            Сбежать                 ");
+				if (can_spare) 
+					printf("\n      " COLOR_DARK_YELLOW "КТОТАКОПС" COLOR_RESET " Сдаётся                                     \n");
+				else
+					printf("\n      КТОТАКОПС имаджинирует как ты щадишь его            \n");
+			}
+			else if (spare_selected == 1) {
+				printf("\n      Пощадить          \033[31m♥\033[0m Сбежать                 ");
+				printf("\n      35 ОВ                                                   \n");
+			}
+			break;
+		case FIGHT_MENU_VICTORY:
+			;
+			int reward_gold = rand_range(20, 50);
+			int reward_xp = rand_range(10, 50);
+			printf("\n                ПОБЕДА! Получено %d ОП и ", reward_xp);
+			print_colored_gold(reward_gold);
+			game_state->player->gold += reward_gold;
+			game_state->player->xp += reward_xp;
+			printf("                                                           \n\n");
+			break;
+		case FIGHT_MENU_VICTORY_SPARE:
+			;
+			int reward_gold2 = rand_range(4, 12);
+			int reward_xp2 = 0;
+			printf("\n                ПОЩАДА! Получено %d ОП и ", reward_xp2);
+			print_colored_gold(reward_gold2);
+			game_state->player->gold += reward_gold2;
+			game_state->player->xp += reward_xp2;
+			printf("                                                           \n\n");
+			break;
+		case FIGHT_MENU_FLEE:
+			printf("\n" COLOR_DARK_RED "                Куда бежишь?" COLOR_RESET "                           ");
+			printf("\n                                                           \n");
 			break;
 		default:
 			printf("\n	                                                        \n");
@@ -99,7 +351,8 @@ void start_fight(GameState* game_state, Entity* player_entity, Entity* monster_e
 			break;
 		}
 
-		printf("	%s  УР %d   ОЗ ", game_state->player->username, game_state->player->lv);
+		
+		printf("\n	%s  УР %d   ОЗ ", game_state->player->username, game_state->player->lv);
 		for (int i = 1; i <= 10; i++)
 		{
 			if ((float)(i) / 10.0 <= (float)game_state->player->hp / (float)game_state->player->max_hp)
@@ -108,8 +361,18 @@ void start_fight(GameState* game_state, Entity* player_entity, Entity* monster_e
 				printf(COLOR_DARK_RED "█");
 		}
 		printf(COLOR_RESET " ");
-		print_colored_fraction(game_state->player->hp, (float)game_state->player->max_hp);
-		printf(COLOR_RESET "\n");
+		print_colored_fraction(game_state->player->hp, game_state->player->max_hp);
+		printf("   ОВ ");
+		for (int i = 1; i <= 10; i++)
+		{
+			if ((float)(i) / 10.0 <= (float)game_state->player->stamina / (float)game_state->player->max_stamina)
+				printf(COLOR_DARK_BLUE "█");
+			else
+				printf(COLOR_DARK_RED "█");
+		}
+		printf(COLOR_RESET " ");
+		print_colored_fraction(game_state->player->stamina, game_state->player->max_stamina);
+		printf(COLOR_RESET "    \n");
 		
 		if (fight_menu == FIGHT_MENU_MAIN)
 		switch (selected) {
@@ -160,6 +423,11 @@ void start_fight(GameState* game_state, Entity* player_entity, Entity* monster_e
 		
 		fflush(stdout);
 	}
-	//get_confirm();
-	//init_terminal();
+
+	free(art);
+
+	restore_terminal();
+	get_confirm();
+	init_terminal();
+	return result;
 }
