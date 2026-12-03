@@ -26,6 +26,7 @@ typedef struct {
     Lantern lantern;
     int attack;
     int defence;
+    int lv, xp;
 } Player;
 
 

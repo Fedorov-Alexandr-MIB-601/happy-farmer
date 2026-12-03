@@ -20,6 +20,7 @@ add_executable(farm_game
     src/menu.c
     src/realtime.c
     src/entity.c
+    src/fight.c
 )
 
 # Для GCC или Clang - GPT-5.6 Luna

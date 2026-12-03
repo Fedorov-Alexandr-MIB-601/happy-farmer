@@ -9,6 +9,8 @@ void init_player(Player* player, char* username) {
 	player->stamina = 50;
 	player->max_stamina = 50;
 	player->gold = 0;
+	player->lv = 1;
+	player->xp = 0;
 	player->x = -1;
 	player->y = -1;
 	for (int i = 0; i < INVENTORY_SIZE; i++)

@@ -45,3 +45,33 @@ void set_bit(uint8_t* source, uint8_t pos, uint8_t value);
 uint8_t get_bit(uint8_t* source, uint8_t pos);
 
 int clamp(int value, int min, int max);
+
+void init_terminal(void);
+void restore_terminal(void);
+
+char read_key(void);
+
+
+#if defined(_WIN32)// для windows
+#include <windows.h>
+#include <conio.h>
+#define sleep_ms(ms) Sleep(ms)
+
+static DWORD WINAPI play_sound_async(LPVOID lpParam);
+
+void emit_beep(DWORD freq);
+
+uint64_t get_time_ms(void);
+#else // для линупсов
+#define _POSIX_C_SOURCE 199309L
+#include <unistd.h>
+#include <termios.h>
+#include <fcntl.h>
+#include <time.h>
+
+void sleep_ms(int ms);
+
+void emit_beep(uint32_t freq);
+
+uint64_t get_time_ms(void);
+#endif

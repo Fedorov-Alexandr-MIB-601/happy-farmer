@@ -26,7 +26,7 @@ void clear_screen() {
 
 void print_title() {
 	printf("|-------------------------------|\n");
-	printf("| H A P P Y   F A R M E R v0.04 |\n");
+	printf("| H A P P Y   F A R M E R v0.05 |\n");
 	printf("|-------------------------------|\n\n");
 }
 
@@ -335,3 +335,111 @@ int clamp(int value, int min, int max) {
 	if (value > max) return max;
 	return value;
 }
+
+
+
+#if defined(_WIN32)// для windows
+#include <windows.h>
+#include <conio.h>
+#endif
+
+// и ещё кусочек для невинды
+#if !defined(_WIN32) 
+static struct termios orig_termios;
+static int orig_stdin_flags;
+
+void init_terminal(void) {
+	tcgetattr(STDIN_FILENO, &orig_termios);
+
+	struct termios raw = orig_termios;
+	raw.c_lflag &= ~(ICANON | ECHO);
+	tcsetattr(STDIN_FILENO, TCSANOW, &raw);
+
+	orig_stdin_flags = fcntl(STDIN_FILENO, F_GETFL, 0);
+	if (orig_stdin_flags != -1) {
+		fcntl(STDIN_FILENO, F_SETFL, orig_stdin_flags | O_NONBLOCK);
+	}
+}
+
+void restore_terminal(void) {
+	tcsetattr(STDIN_FILENO, TCSANOW, &orig_termios);
+
+	if (orig_stdin_flags != -1) {
+		fcntl(STDIN_FILENO, F_SETFL, orig_stdin_flags);
+	}
+
+	printf(COLOR_RESET "\033[?25h\n");
+}
+#else
+void init_terminal(void) {
+	HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+	DWORD dwMode = 0;
+	GetConsoleMode(hOut, &dwMode);
+	SetConsoleMode(hOut, dwMode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+
+	printf("\033[?25l\033[2J");
+}
+
+void restore_terminal(void) {
+	printf(COLOR_RESET "\033[?25h\n");
+	clearerr(stdin);
+}
+#endif
+
+char read_key(void) {
+#if defined(_WIN32) // у винды _getch()
+	if (_kbhit()) return (char)_getch();
+	return 0;
+#else // у линупса STDIN
+	char c = 0;
+	if (read(STDIN_FILENO, &c, 1) > 0) return c;
+	return 0;
+#endif
+}
+
+
+
+#if defined(_WIN32)// для windows
+#include <windows.h>
+#include <conio.h>
+
+static DWORD WINAPI play_sound_async(LPVOID lpParam) {
+	DWORD freq = (DWORD)(uintptr_t)lpParam;
+	Beep(freq, 100);
+	return 0;
+}
+
+void emit_beep(DWORD freq) {
+#ifdef _WIN32
+	HANDLE hThread = CreateThread(NULL, 0, play_sound_async, (LPVOID)(uintptr_t)freq, 0, NULL);
+	if (hThread) CloseHandle(hThread);
+#endif // _WIN32
+}
+
+uint64_t get_time_ms(void) {
+	return (uint64_t)GetTickCount64();
+}
+#else // для линупсов
+#define _POSIX_C_SOURCE 199309L
+#include <unistd.h>
+#include <termios.h>
+#include <fcntl.h>
+#include <time.h>
+
+void sleep_ms(int ms) {
+	struct timespec ts = { .tv_sec = ms / 1000, .tv_nsec = (ms % 1000) * 1000000L };
+	nanosleep(&ts, NULL);
+}
+
+void emit_beep(uint32_t freq) {
+	(void)freq;
+	putchar('\a');
+	fflush(stdout);
+}
+
+uint64_t get_time_ms(void) {
+	struct timespec ts;
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return (uint64_t)(ts.tv_sec * 1000 + ts.tv_nsec / 1000000);
+}
+#endif
