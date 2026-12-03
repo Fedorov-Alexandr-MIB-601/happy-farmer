@@ -1,12 +1,12 @@
 #include "realtime.h"
 
-
+#include <math.h>
 #include "constants.h"
 #include <stdio.h>
 #include <stdlib.h>
 
 #include <string.h>
-
+#include "menu.h"
 
 #if defined(_WIN32)// для windows
 #include <windows.h>
@@ -89,10 +89,13 @@ void init_terminal(void) {
     DWORD dwMode = 0;
     GetConsoleMode(hOut, &dwMode);
     SetConsoleMode(hOut, dwMode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+
+    printf("\033[?25l\033[2J");
 }
 
 void restore_terminal(void) {
     printf(COLOR_RESET "\033[?25h\n");
+    clearerr(stdin);
 }
 #endif
 
@@ -153,6 +156,15 @@ void realtime_adventure(GameState* game_state) {
                     running = FALSE;
             }
         }
+        if (key == 'l' || key == 'L') {
+            restore_terminal();
+            // Начало  обычного терминала
+            lantern_mode_menu(game_state);
+            // Конец обычного терминала
+            init_terminal();
+
+        }
+
         int x_dir = 0;
         int y_dir = 0;
         if (key == 'w' || key == 'W') { 
@@ -173,10 +185,11 @@ void realtime_adventure(GameState* game_state) {
         }
 
         // 2. UPDATE
+
+        
+
         int* p_player_pos_x = &world->entities[world->entity_player_index].x;
         int* p_player_pos_y = &world->entities[world->entity_player_index].y;
-
-
 
         if (try_move_entity(world, &world->entities[world->entity_player_index], x_dir, y_dir)) {
             for (int i = 0; i < 255; i++)
@@ -185,11 +198,26 @@ void realtime_adventure(GameState* game_state) {
 
             delta_stamina(player, -1);
             delta_hp(player, -1);
+            lantern_decrement_kerosine(&(player->lantern));
 
             try_process_trigger(game_state, &world, *p_player_pos_x, *p_player_pos_y);
             p_player_pos_x = &world->entities[world->entity_player_index].x; //Ссылка на world может быть устаревшей
             p_player_pos_y = &world->entities[world->entity_player_index].y;
 
+            //Потухшй фонарь
+            if (player->lantern.light_mode == LIGHTMODE_DISABLED) {
+                if (rand_range(0, 100) < 20) {
+                    delta_hp(player, -5);
+                    delta_stamina(player, -2);
+                    int index = 0;
+                    buf_write(special_message_buffer, &index, COLOR_RED "ПОД НОГИ СМОТРИ!\n" COLOR_RESET);
+                    for (int i = index; i < 255; i++)
+                        special_message_buffer[i] = ' ';
+                    special_message_buffer[255] = '\0';
+                }
+            }
+
+            //Хрупкий пол
             if (realtime_is_cell_creaking(world, *p_player_pos_x, *p_player_pos_y)) {
                 if (get_bit(&world->map[*p_player_pos_y][*p_player_pos_x], MAP_BITMASK_CREAKING_REVEALED)) {
                     if (rand_top(100) < 50) {
@@ -198,12 +226,16 @@ void realtime_adventure(GameState* game_state) {
                         delta_hp(player, -15);
                         int index = 0;
                         buf_write(special_message_buffer, &index, COLOR_RED "ТЫ ПРОВАЛИЛСЯ!\n" COLOR_RESET);
+                        for (int i = index; i < 255; i++)
+                            special_message_buffer[i] = ' ';
                         special_message_buffer[255] = '\0';
                         emit_beep(880);
                     }
                     else {
                         int index = 0;
                         buf_write(special_message_buffer, &index, COLOR_RED "ПОЛ СКРИПИТ!\n" COLOR_RESET);
+                        for (int i = index; i < 255; i++)
+                            special_message_buffer[i] = ' ';
                         special_message_buffer[255] = '\0';
                     }
 
@@ -212,6 +244,8 @@ void realtime_adventure(GameState* game_state) {
                     set_bit(&world->map[*p_player_pos_y][*p_player_pos_x], MAP_BITMASK_CREAKING_REVEALED, TRUE);
                     int index = 0;
                     buf_write(special_message_buffer, &index, COLOR_RED "ОСТОРОЖНО! СКРИПУЧИЙ ПОЛ!\n" COLOR_RESET);
+                    for (int i = index; i < 255; i++)
+                        special_message_buffer[i] = ' ';
 
                 }
             }
@@ -239,13 +273,32 @@ void realtime_adventure(GameState* game_state) {
             for (int x = 0; x < world->map_width; x++) {
 
                 uint8_t entity_was_drawn = FALSE;
-                /*
-                if (world->entities[world->entity_player_index].x == x 
-                    && world->entities[world->entity_player_index].x == y) {
-                    buf_write(buffer, &idx, COLOR_YELLOW "@" COLOR_RESET);
+                
+                //Бледный фонарь был бесполезный, поэтому вот вариант с бетментом
+                int dist_x = x - world->entities[world->entity_player_index].x;
+                int dist_y = y - world->entities[world->entity_player_index].y;
+                dist_y *= 2; //Коррекция соотношения сторон (примерно)
+                float threshold = 0;
+                switch (game_state->player->lantern.light_mode) {
+                case LIGHTMODE_DISABLED:
+                    threshold = 4;
+                    break;
+                case LIGHTMODE_PALE:
+                    threshold = 8;
+                    break;
+                case LIGHTMODE_NORMAL:
+                    threshold = 16;
+                    break;
+                case LIGHTMODE_BRIGHT:
+                    threshold = 32;
+                    break;
+                }
+                if (sqrt(dist_x * dist_x + dist_y * dist_y) > threshold) {
+                    buffer[idx++] = ' ';
                     continue;
                 }
-                */
+
+                
                 for (int i = 0; i < world->entities_count; i++)
                 {
                     if (world->entities[i].x == x && world->entities[i].y == y) {
@@ -302,8 +355,16 @@ void realtime_adventure(GameState* game_state) {
         // 4. FLUSH
         printf("\033[H%s\n%s\n", buffer, special_message_buffer);
         print_adventure_hud(game_state);
-        printf("\nХодить на WASD\n\n");
+        printf("\n[w] - Вверх   [s] - Вниз   [a] - Влево   [d] - Вправо   [l] - Фонарь   "); 
 
+        Entity* exit = find_entity_trigger_by_pos(world, world->entities[world->entity_player_index].x, world->entities[world->entity_player_index].y);
+        if (exit != NULL) {
+            if (exit->type == EntityLadderUp)
+                printf("\033[33m[q] - Выход\033[0m\n");
+        }
+        else {
+            printf("                               \n");
+        }
         fflush(stdout);
 
         // 5. TIMING (~30 FPS)
