@@ -10,7 +10,7 @@
 #include "utils.h"
 FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* monster_entity) {
 	clear_screen();
-	FightResult result = FALSE;
+	FightResult result = FIGHT_RESULT_DEAD;
 
 	char* art;
 	FILE* file = fopen("assets/monster_art.txt", "r");
@@ -39,7 +39,6 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 		//1. Ввод
 		char key = read_key();
 		if (key == 'r' || key == 'R') clear_screen();
-		if (key == 'q' || key == 'Q') running = FALSE;
 
 		
 		if (key == 'd' || key == 'D') {
@@ -237,6 +236,14 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 		//2. Обработка
 		if ((float)monster_entity->hp / (float)monster_entity->max_hp < 0.3) {
 			can_spare = TRUE;
+		}
+		if (game_state->player->hp == 0) {
+			result = FIGHT_RESULT_DEAD;
+			running = FALSE;
+			clear_screen();
+			printf("\n G A M E  \033[31m♥\033[0m  O V E R");
+			break;
+			
 		}
 
 		//3. Отрисовка

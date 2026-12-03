@@ -208,6 +208,9 @@ void realtime_adventure(GameState* game_state) {
                         case FIGHT_RESULT_FLEE:
                             buf_write(special_message_buffer, &special_buffer_index, COLOR_DARK_YELLOW "Ты убежал" COLOR_RESET);
                             break;
+                        case FIGHT_RESULT_DEAD:
+                            clear_screen();
+                            break;
                         }
                     }
 

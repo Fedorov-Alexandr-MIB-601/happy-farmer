@@ -21,7 +21,8 @@ typedef enum {
 	FIGHT_RESULT_NONE,
 	FIGHT_RESULT_FLEE,
 	FIGHT_RESULT_SPARE,
-	FIGHT_RESULT_VICTORY
+	FIGHT_RESULT_VICTORY,
+	FIGHT_RESULT_DEAD
 
 } FightResult;
 FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* monster_entity);
