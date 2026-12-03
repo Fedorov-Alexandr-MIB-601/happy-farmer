@@ -215,6 +215,7 @@ void remove_back_spaces(char* str) {
 
 
 int rand_top(int max) {
+	if (max == 0) return 0;
 	return rand() % max;
 }
 

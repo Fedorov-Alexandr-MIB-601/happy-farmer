@@ -29,9 +29,19 @@ Entity entity_factory_get_player(Player* player, int x, int y) {
 Entity entity_factory_get_rock(int x, int y, int hp) {
 	Entity result = entity_factory_get_default(EntityRock, x, y);
 
-	result.hp = 100;
-	result.max_hp = 100;
+	result.hp = hp;
+	result.max_hp = hp;
 	result.drop_item_id = 2;
+
+	return result;
+}
+
+Entity entity_factory_get_tree(int x, int y, int hp) {
+	Entity result = entity_factory_get_default(EntityTree, x, y);
+
+	result.hp = hp;
+	result.max_hp = hp;
+	result.drop_item_id = 1;
 
 	return result;
 }

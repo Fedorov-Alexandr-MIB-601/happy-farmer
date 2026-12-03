@@ -62,3 +62,5 @@ uint8_t realtime_get_random_empty_cell(RealtimeWorld* world, int* out_x, int* ou
 
 
 uint8_t realtime_is_cell_collision_empty(RealtimeWorld* world, int x, int y);
+uint8_t realtime_is_cell_trigger_empty(RealtimeWorld* world, int x, int y);
+uint8_t realtime_is_cell_empty(RealtimeWorld* world, int x, int y);

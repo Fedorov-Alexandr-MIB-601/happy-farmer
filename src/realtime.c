@@ -194,6 +194,9 @@ void realtime_adventure(GameState* game_state) {
                         case EntityRock:
                             buf_write(buffer, &idx, COLOR_BLUE "R" COLOR_RESET);
                             break;
+                        case EntityTree:
+                            buf_write(buffer, &idx, COLOR_GREEN "T" COLOR_RESET);
+                            break;
                         case EntityHealbox:
                             buf_write(buffer, &idx, COLOR_GREEN "+" COLOR_RESET);
                             break;
@@ -299,11 +302,24 @@ RealtimeWorld* realtime_get_world(Player* player, uint8_t generate_up_ladder) {
     
 
     //Спавн Entity
-    world->entity_player = spawn_entity(world, entity_factory_get_player(player, 3, 3));
-
     int rand_x, rand_y;
     realtime_get_random_empty_cell(world, &rand_x, &rand_y);
-    spawn_entity(world, entity_factory_get_rock(rand_x, rand_y, 500));
+    world->entity_player = spawn_entity(world, entity_factory_get_player(player, rand_x, rand_y));
+
+    
+    int surface = world->map_height * world->map_width;
+    //Камни
+    for (int i = 0; i < rand_range(surface / 50,  surface / 10); i++)
+    {
+        realtime_get_random_empty_cell(world, &rand_x, &rand_y);
+        spawn_entity(world, entity_factory_get_rock(rand_x, rand_y, 500));
+    }
+    //Подземные деревья
+    for (int i = 0; i < rand_range(surface / 50, surface / 10); i++)
+    {
+        realtime_get_random_empty_cell(world, &rand_x, &rand_y);
+        spawn_entity(world, entity_factory_get_tree(rand_x, rand_y, 500));
+    }
 
     realtime_get_random_empty_cell(world, &rand_x, &rand_y);
     spawn_entity(world, entity_factory_get_default(EntityHealbox, rand_x, rand_y));
@@ -357,7 +373,10 @@ Entity* spawn_entity(RealtimeWorld* world, Entity entity) {
     if (world->entities_count == world->max_entities_count) {
         world->max_entities_count *= 2;
         Entity* temp = realloc(world->entities, world->max_entities_count * sizeof(Entity));
-        free(temp);
+        if (temp == NULL) {
+            return NULL;
+        }
+        world->entities = temp;
     }
     
     world->entities[world->entities_count] = entity;
@@ -436,6 +455,18 @@ uint8_t realtime_is_cell_collision_empty(RealtimeWorld* world, int x, int y) {
     return TRUE;
 }
 
+uint8_t realtime_is_cell_trigger_empty(RealtimeWorld* world, int x, int y) {
+    if (get_bit(&world->map[y][x], MAP_BITMASK_TRIGGER))
+        return FALSE;
+    return TRUE;
+}
+uint8_t realtime_is_cell_empty(RealtimeWorld* world, int x, int y) {
+    if (realtime_is_cell_collision_empty(world, x, y) 
+        && realtime_is_cell_collision_empty(world, x, y))
+        return TRUE;
+    return FALSE;
+}
+
 uint8_t realtime_get_first_empty_cell(RealtimeWorld* world, int* out_x, int* out_y) {
     for (int y = 0; y < world->map_height; y++)
     {
@@ -463,7 +494,7 @@ uint8_t realtime_get_random_empty_cell(RealtimeWorld* world, int* out_x, int* ou
     {
         for (int x = 0; x < world->map_width; x++)
         {
-            if (realtime_is_cell_collision_empty(world, x, y)) {
+            if (realtime_is_cell_empty(world, x, y)) {
                 x_tmp[empty_count] = x;
                 y_tmp[empty_count] = y;
                 empty_count++;
@@ -484,4 +515,5 @@ uint8_t realtime_get_random_empty_cell(RealtimeWorld* world, int* out_x, int* ou
 
     free(x_tmp);
     free(y_tmp);
+    return TRUE;
 }

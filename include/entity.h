@@ -35,6 +35,7 @@ uint8_t is_trigger(EntityType type);
 Entity entity_factory_get_default(EntityType type, int x, int y);
 Entity entity_factory_get_player(Player* player, int x, int y);
 Entity entity_factory_get_rock(int x, int y, int hp);
+Entity entity_factory_get_tree(int x, int y, int hp);
 
 
 
