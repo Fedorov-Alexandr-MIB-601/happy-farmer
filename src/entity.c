@@ -1,5 +1,6 @@
 #include "entity.h"
 #include "constants.h"
+#include "utils.h"
 
 Entity entity_factory_get_default(EntityType type, int x, int y) {
 	Entity result;
