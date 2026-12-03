@@ -23,6 +23,16 @@ int set_item(Player* player, int slot_index, int item_id) {
 	return 1;
 }
 
+uint8_t add_item(Player* player, int item_id) {
+	for (int i = 0; i < INVENTORY_SIZE; i++)
+	{
+		if (player->inventory[i] == NULL) {
+			return set_item(player, i, item_id);
+		}
+	}
+	return FALSE;
+}
+
 int clear_item(Player* player, int slot_index) {
 	return set_item(player, slot_index, 0);
 }

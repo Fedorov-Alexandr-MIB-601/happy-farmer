@@ -4,7 +4,7 @@
 #include "constants.h"
 #include <stdio.h>
 #include <stdlib.h>
-
+#include "entity.h"
 #include <string.h>
 #include "menu.h"
 
@@ -137,15 +137,14 @@ void realtime_adventure(GameState* game_state) {
     // Буфер увеличен до 32768 байт для хранения невидимых ANSI escape-байт
     char* buffer = malloc(32768 * sizeof(char));
 
+    int special_buffer_index = 0;
     char special_message_buffer[256]= {' '};
-    for (int i = 0; i < 255; i++)
-        special_message_buffer[i] = ' ';
-    special_message_buffer[255] = '\0';
-
+    
 
     uint8_t running = TRUE;
     while (running) {
         uint64_t now = get_time_ms();
+        
 
         // 1. INPUT
         char key = read_key();
@@ -170,18 +169,34 @@ void realtime_adventure(GameState* game_state) {
         if (key == 'w' || key == 'W') { 
             x_dir = 0;
             y_dir = -1;
+            special_buffer_index = 0;
+            for (int i = 0; i < 255; i++)
+                special_message_buffer[i] = ' ';
+            special_message_buffer[255] = '\0';
         }
         if (key == 'a' || key == 'A') {
             x_dir = -1;
             y_dir = 0;
+            special_buffer_index = 0;
+            for (int i = 0; i < 255; i++)
+                special_message_buffer[i] = ' ';
+            special_message_buffer[255] = '\0';
         }
         if (key == 's' || key == 'S') {
             x_dir = 0;
             y_dir = 1;
+            special_buffer_index = 0;
+            for (int i = 0; i < 255; i++)
+                special_message_buffer[i] = ' ';
+            special_message_buffer[255] = '\0';
         }
         if (key == 'd' || key == 'D') {
             x_dir = 1;
             y_dir = 0;
+            special_buffer_index = 0;
+            for (int i = 0; i < 255; i++)
+                special_message_buffer[i] = ' ';
+            special_message_buffer[255] = '\0';
         }
 
         // 2. UPDATE
@@ -192,12 +207,10 @@ void realtime_adventure(GameState* game_state) {
         int* p_player_pos_y = &world->entities[world->entity_player_index].y;
 
         if (try_move_entity(world, &world->entities[world->entity_player_index], x_dir, y_dir)) {
-            for (int i = 0; i < 255; i++)
-                special_message_buffer[i] = ' ';
-            special_message_buffer[255] = '\0';
-
             delta_stamina(player, -1);
             delta_hp(player, -1);
+            world->entities[world->entity_player_index].hp = player->hp;
+
             lantern_decrement_kerosine(&(player->lantern));
 
             try_process_trigger(game_state, &world, *p_player_pos_x, *p_player_pos_y);
@@ -208,12 +221,10 @@ void realtime_adventure(GameState* game_state) {
             if (player->lantern.light_mode == LIGHTMODE_DISABLED) {
                 if (rand_range(0, 100) < 20) {
                     delta_hp(player, -5);
+                    world->entities[world->entity_player_index].hp = player->hp;
+
                     delta_stamina(player, -2);
-                    int index = 0;
-                    buf_write(special_message_buffer, &index, COLOR_RED "ПОД НОГИ СМОТРИ!\n" COLOR_RESET);
-                    for (int i = index; i < 255; i++)
-                        special_message_buffer[i] = ' ';
-                    special_message_buffer[255] = '\0';
+                    buf_write(special_message_buffer, &special_buffer_index, COLOR_RED "ПОД НОГИ СМОТРИ! " COLOR_RESET);
                 }
             }
 
@@ -223,38 +234,59 @@ void realtime_adventure(GameState* game_state) {
                     if (rand_top(100) < 50) {
                         realtime_next_floor(game_state, &world, FALSE);
                         delta_stamina(player, -5);
+
                         delta_hp(player, -15);
-                        int index = 0;
-                        buf_write(special_message_buffer, &index, COLOR_RED "ТЫ ПРОВАЛИЛСЯ!\n" COLOR_RESET);
-                        for (int i = index; i < 255; i++)
-                            special_message_buffer[i] = ' ';
-                        special_message_buffer[255] = '\0';
+                        world->entities[world->entity_player_index].hp = player->hp;
+
+                        buf_write(special_message_buffer, &special_buffer_index, COLOR_RED "ТЫ ПРОВАЛИЛСЯ! " COLOR_RESET);
                         emit_beep(880);
                     }
                     else {
                         int index = 0;
-                        buf_write(special_message_buffer, &index, COLOR_RED "ПОЛ СКРИПИТ!\n" COLOR_RESET);
-                        for (int i = index; i < 255; i++)
-                            special_message_buffer[i] = ' ';
-                        special_message_buffer[255] = '\0';
+                        buf_write(special_message_buffer, &special_buffer_index, COLOR_RED "ПОЛ СКРИПИТ! " COLOR_RESET);
                     }
 
                 }
                 else {
                     set_bit(&world->map[*p_player_pos_y][*p_player_pos_x], MAP_BITMASK_CREAKING_REVEALED, TRUE);
-                    int index = 0;
-                    buf_write(special_message_buffer, &index, COLOR_RED "ОСТОРОЖНО! СКРИПУЧИЙ ПОЛ!\n" COLOR_RESET);
-                    for (int i = index; i < 255; i++)
-                        special_message_buffer[i] = ' ';
+                    
+                    buf_write(special_message_buffer, &special_buffer_index, COLOR_RED "ОСТОРОЖНО! СКРИПУЧИЙ ПОЛ! " COLOR_RESET);
+                    
+
+                }
+            } 
+        } //try_move
+        else {
+            if (x_dir != 0 || y_dir != 0) {
+                Entity* entity = find_entity_by_pos(world, world->entities[world->entity_player_index].x + x_dir,
+                    world->entities[world->entity_player_index].y + y_dir);
+                if (entity != NULL) {
+                    if (entity->type != EntityMonster) {
+                        EA_attacks_EB(&world->entities[world->entity_player_index], entity);
+                        if (entity->hp == 0) {
+                            entity->is_alive = FALSE;
+                            set_bit(&world->map[entity->y][entity->x], MAP_BITMASK_COLLISION, FALSE);
+                            entity->x = -1;
+                            entity->y = -1;
+                            if (add_item(player, entity->drop_item_id)) {
+                                buf_write(special_message_buffer, &special_buffer_index, COLOR_GREEN "Получен предмет " COLOR_RESET);
+                                buf_write(special_message_buffer, &special_buffer_index, game_state->item_id_to_name[entity->drop_item_id]);
+                                buf_write(special_message_buffer, &special_buffer_index, COLOR_GREEN "! " COLOR_RESET);
+                            }
+                            else {
+                                buf_write(special_message_buffer, &special_buffer_index, COLOR_RED "В инвентаре нет места! " COLOR_RESET);
+                            }
+
+                        }
+                    }
+                    else { //Monster
+
+                    }
 
                 }
             }
-
-            
-
-               
         }
-
+        
         if (game_state->current_hour == 2 || player->hp == 0 || player->stamina == 0) {
             running = FALSE;
             redraw_to_header();
@@ -314,6 +346,9 @@ void realtime_adventure(GameState* game_state) {
                         case EntityHealbox:
                             buf_write(buffer, &idx, COLOR_GREEN "+" COLOR_RESET);
                             break;
+                        case EntityMonster:
+                            buf_write(buffer, &idx, COLOR_RED "M" COLOR_RESET);
+                            break;
                         case EntityLadderDown:
                             buf_write(buffer, &idx, COLOR_RED "D" COLOR_RESET);
                             break;
@@ -353,7 +388,7 @@ void realtime_adventure(GameState* game_state) {
         buffer[idx] = '\0';
 
         // 4. FLUSH
-        printf("\033[H%s\n%s\n", buffer, special_message_buffer);
+        printf("\033[H%s\n", buffer);
         print_adventure_hud(game_state);
         printf("\n[w] - Вверх   [s] - Вниз   [a] - Влево   [d] - Вправо   [l] - Фонарь   "); 
 
@@ -365,6 +400,8 @@ void realtime_adventure(GameState* game_state) {
         else {
             printf("                               \n");
         }
+        printf("\n%s", special_message_buffer);
+
         fflush(stdout);
 
         // 5. TIMING (~30 FPS)
@@ -450,27 +487,41 @@ RealtimeWorld* realtime_get_world(Player* player, uint8_t generate_up_ladder) {
 
     
     int surface = world->map_height * world->map_width;
+
+    //Лествичная система
+    realtime_get_random_empty_cell(world, &rand_x, &rand_y);
+    spawn_entity(world, entity_factory_get_default(EntityLadderDown, rand_x, rand_y));
+    if (generate_up_ladder)
+        realtime_get_random_empty_cell(world, &rand_x, &rand_y);
+    spawn_entity(world, entity_factory_get_default(EntityLadderUp, rand_x, rand_y));
+
     //Камни
     for (int i = 0; i < rand_range(surface / 50,  surface / 10); i++)
     {
         realtime_get_random_empty_cell(world, &rand_x, &rand_y);
-        spawn_entity(world, entity_factory_get_rock(rand_x, rand_y, 500));
+        spawn_entity(world, entity_factory_get_rock(rand_x, rand_y, 30));
     }
     //Подземные деревья
     for (int i = 0; i < rand_range(surface / 50, surface / 10); i++)
     {
         realtime_get_random_empty_cell(world, &rand_x, &rand_y);
-        spawn_entity(world, entity_factory_get_tree(rand_x, rand_y, 500));
+        spawn_entity(world, entity_factory_get_tree(rand_x, rand_y, 20));
     }
 
-    realtime_get_random_empty_cell(world, &rand_x, &rand_y);
-    spawn_entity(world, entity_factory_get_default(EntityHealbox, rand_x, rand_y));
-
-    realtime_get_random_empty_cell(world, &rand_x, &rand_y);
-    spawn_entity(world, entity_factory_get_default(EntityLadderDown, rand_x, rand_y));
-    if (generate_up_ladder)
+    //Хилки
+    for (int i = 0; i < rand_range(0, 1 + surface / 100); i++)
+    {
         realtime_get_random_empty_cell(world, &rand_x, &rand_y);
-        spawn_entity(world, entity_factory_get_default(EntityLadderUp, rand_x, rand_y));
+        spawn_entity(world, entity_factory_get_default(EntityHealbox, rand_x, rand_y));
+    }
+
+    //Монстры
+    for (int i = 0; i < rand_range(1, 5 + surface / 100); i++)
+    {
+        realtime_get_random_empty_cell(world, &rand_x, &rand_y);
+        spawn_entity(world, entity_factory_get_monster(rand_x, rand_y, 10, 10, 5, 5));
+    }
+    
 
 
 
@@ -620,7 +671,7 @@ uint8_t realtime_is_cell_trigger_empty(RealtimeWorld* world, int x, int y) {
 }
 uint8_t realtime_is_cell_empty(RealtimeWorld* world, int x, int y) {
     if (realtime_is_cell_collision_empty(world, x, y) 
-        && realtime_is_cell_collision_empty(world, x, y))
+        && realtime_is_cell_trigger_empty(world, x, y))
         return TRUE;
     return FALSE;
 }

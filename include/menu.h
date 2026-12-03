@@ -3,6 +3,7 @@
 #include "player.h"
 #include "constants.h"
 #include "structures.h"
+#include <stdint.h>
 
 
 //		----	Геймплейные функции				----
@@ -10,6 +11,8 @@ void feed_forward_time(GameState* game_state, int hours_to_skip);
 int set_item(Player* player, int slot_index, int item_id);
 int clear_item(Player* player, int slot_index);
 int count_items(Player* player, int item_id);
+
+uint8_t add_item(Player* player, int item_id);
 
 //		----	Функции выбора из меню			----
 void menu_check_time(GameState* game_state);

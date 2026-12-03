@@ -24,6 +24,8 @@ typedef struct {
     int x, y; // Координаты на карте приключения
     int inventory[INVENTORY_SIZE];
     Lantern lantern;
+    int attack;
+    int defence;
 } Player;
 
 

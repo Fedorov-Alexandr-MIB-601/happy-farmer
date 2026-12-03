@@ -6,6 +6,7 @@ Entity entity_factory_get_default(EntityType type, int x, int y) {
 	result.type = type;
 
 	result.attack = 0;
+	result.defence = 0;
 	result.drop_item_id = -1;
 	result.hp = 0;
 	result.max_hp = 0;
@@ -19,9 +20,21 @@ Entity entity_factory_get_default(EntityType type, int x, int y) {
 Entity entity_factory_get_player(Player* player, int x, int y) {
 	Entity result = entity_factory_get_default(EntityPlayer, x, y);
 
-	result.attack = 100;
+	result.attack = player->attack;
+	result.defence = player->defence;
 	result.hp = player->hp;
 	result.max_hp = player->max_hp;
+
+	return result;
+}
+
+Entity entity_factory_get_monster(int x, int y, int hp, int max_hp, int attack, int defence) {
+	Entity result = entity_factory_get_default(EntityMonster, x, y);
+
+	result.attack = attack;
+	result.defence = defence;
+	result.hp = hp;
+	result.max_hp = max_hp;
 
 	return result;
 }
@@ -55,3 +68,10 @@ uint8_t is_trigger(EntityType type) {
 
 }
 
+void EA_attacks_EB(Entity* A, Entity* B) {
+	int damage = A->attack - (B->defence / 2);
+	if (damage <= 0) damage = 1;
+	B->hp -= damage;
+
+	B->hp = clamp(B->hp, 0, B->max_hp);
+}

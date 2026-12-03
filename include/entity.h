@@ -6,6 +6,7 @@ typedef enum {
 	EntityPlayer,
 	EntityRock,
 	EntityTree,
+	EntityMonster,
 
 	EntityNullTrigger = 128, //Восьмой бит значит триггер
 	EntityHealbox,
@@ -23,6 +24,7 @@ typedef struct {
 	int hp, max_hp; // Прочность ресурса или здоровье зверя
 
 	int attack; // Урон (0 для мирных ресурсов)
+	int defence;
 
 	int drop_item_id; // Какой ID предмета из items.txt упадёт в рюкзак
 
@@ -34,8 +36,8 @@ uint8_t is_trigger(EntityType type);
 
 Entity entity_factory_get_default(EntityType type, int x, int y);
 Entity entity_factory_get_player(Player* player, int x, int y);
+Entity entity_factory_get_monster(int x, int y, int hp, int max_hp, int attack, int defence);
 Entity entity_factory_get_rock(int x, int y, int hp);
 Entity entity_factory_get_tree(int x, int y, int hp);
 
-
-
+void EA_attacks_EB(Entity* A, Entity* B);

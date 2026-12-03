@@ -20,6 +20,8 @@ void init_player(Player* player, char* username) {
 	lantern.max_kerosene = 100;
 	lantern.light_mode = LIGHTMODE_NORMAL;
 	player->lantern = lantern;
+	player->attack = 10;
+	player->defence = 10;
 }
 
 float get_lightness_multiplier(Lantern* lantern) {

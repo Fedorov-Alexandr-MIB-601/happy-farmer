@@ -43,3 +43,5 @@ void print_char_rock_col(int brightness);
 
 void set_bit(uint8_t* source, uint8_t pos, uint8_t value);
 uint8_t get_bit(uint8_t* source, uint8_t pos);
+
+int clamp(int value, int min, int max);
