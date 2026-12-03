@@ -20,7 +20,7 @@ typedef struct
 	
 	Entity* entities; //Массив сущностей
 	int entities_count, max_entities_count;
-	Entity* entity_player;
+	int entity_player_index;
 } RealtimeWorld;
 
 #define MAP_BITMASK_WALL 0
@@ -48,7 +48,8 @@ int main_realtime(void);
 
 void realtime_adventure(GameState* game_state);
 
-Entity* spawn_entity(RealtimeWorld* world, Entity entity);
+//Возвращает индекс заспавненной сущности
+int spawn_entity(RealtimeWorld* world, Entity entity);
 Entity* spawn_entity_trigger(RealtimeWorld* world, Entity entity);
 
 Entity* find_entity_by_pos(RealtimeWorld* world, int x, int y);

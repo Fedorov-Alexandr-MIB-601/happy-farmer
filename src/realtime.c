@@ -141,7 +141,7 @@ void realtime_adventure(GameState* game_state) {
         // 1. INPUT
         char key = read_key();
         if (key == 'q' || key == 'Q') {
-            Entity* exit = find_entity_trigger_by_pos(world, world->entity_player->x, world->entity_player->y);
+            Entity* exit = find_entity_trigger_by_pos(world, world->entities[world->entity_player_index].x, world->entities[world->entity_player_index].y);
             if (exit != NULL) {
                 if (exit->type == EntityLadderUp)
                     running = FALSE;
@@ -167,10 +167,10 @@ void realtime_adventure(GameState* game_state) {
         }
 
         // 2. UPDATE
-        if (try_move_entity(world, world->entity_player, x_dir, y_dir)) {
+        if (try_move_entity(world, &world->entities[world->entity_player_index], x_dir, y_dir)) {
             delta_stamina(player, -1);
             delta_hp(player, -1);
-            try_process_trigger(game_state, &world, world->entity_player->x, world->entity_player->y);
+            try_process_trigger(game_state, &world, world->entities[world->entity_player_index].x, world->entities[world->entity_player_index].y);
         }
         // 3. RENDER
 
@@ -181,10 +181,13 @@ void realtime_adventure(GameState* game_state) {
             for (int x = 0; x < world->map_width; x++) {
 
                 uint8_t entity_was_drawn = FALSE;
-                if (world->entity_player->x == x && world->entity_player->y == y) {
+                /*
+                if (world->entities[world->entity_player_index].x == x 
+                    && world->entities[world->entity_player_index].x == y) {
                     buf_write(buffer, &idx, COLOR_YELLOW "@" COLOR_RESET);
                     continue;
                 }
+                */
                 for (int i = 0; i < world->entities_count; i++)
                 {
                     if (world->entities[i].x == x && world->entities[i].y == y) {
@@ -205,6 +208,9 @@ void realtime_adventure(GameState* game_state) {
                             break;
                         case EntityLadderUp:
                             buf_write(buffer, &idx, COLOR_RED "U" COLOR_RESET);
+                            break;
+                        case EntityPlayer:
+                            buf_write(buffer, &idx, COLOR_YELLOW "@" COLOR_RESET);
                             break;
                         }
 
@@ -304,7 +310,7 @@ RealtimeWorld* realtime_get_world(Player* player, uint8_t generate_up_ladder) {
     //Спавн Entity
     int rand_x, rand_y;
     realtime_get_random_empty_cell(world, &rand_x, &rand_y);
-    world->entity_player = spawn_entity(world, entity_factory_get_player(player, rand_x, rand_y));
+    world->entity_player_index = spawn_entity(world, entity_factory_get_player(player, rand_x, rand_y));
 
     
     int surface = world->map_height * world->map_width;
@@ -369,16 +375,20 @@ uint8_t try_move_entity(RealtimeWorld* world, Entity* entity, int direction_x, i
     return FALSE;
 }
 
-Entity* spawn_entity(RealtimeWorld* world, Entity entity) {
+int spawn_entity(RealtimeWorld* world, Entity entity) {
     if (world->entities_count == world->max_entities_count) {
-        world->max_entities_count *= 2;
-        Entity* temp = realloc(world->entities, world->max_entities_count * sizeof(Entity));
-        if (temp == NULL) {
-            return NULL;
-        }
+        int old_capacity = world->max_entities_count;
+
+        int new_capacity = old_capacity * 2;
+
+        Entity* temp = realloc(world->entities, new_capacity * sizeof * world->entities);
+
+        if (temp == NULL)
+            return -1;
+
         world->entities = temp;
+        world->max_entities_count = new_capacity;
     }
-    
     world->entities[world->entities_count] = entity;
 
     if (is_trigger(entity.type))
@@ -388,8 +398,7 @@ Entity* spawn_entity(RealtimeWorld* world, Entity entity) {
     
 
     
-
-    return &world->entities[world->entities_count++];
+    return world->entities_count++;
 }
 
 Entity* find_entity_by_pos(RealtimeWorld* world, int x, int y) {
