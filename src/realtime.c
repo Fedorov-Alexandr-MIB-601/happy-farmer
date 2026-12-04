@@ -177,8 +177,13 @@ void realtime_adventure(GameState* game_state) {
                     world->entities[world->entity_player_index].y + y_dir);
                 if (entity != NULL) {
                     if (entity->type != EntityMonster) {
+                        uint8_t critical_hit = rand_top(1 + 1);
                         int damage = entity->hp;
-                        EA_attacks_EB(&world->entities[world->entity_player_index], entity);
+                        if (critical_hit)
+                            EA_attacks_EB_add(&world->entities[world->entity_player_index], entity, 
+                                world->entities[world->entity_player_index].attack, 0);
+                        else
+                            EA_attacks_EB_add(&world->entities[world->entity_player_index], entity, 0, 0);
                         damage -= entity->hp;
                         delta_stamina(player, -2);
                         char damage_text[32] = {'\0'};
@@ -186,7 +191,10 @@ void realtime_adventure(GameState* game_state) {
                         snprintf(damage_text, sizeof(damage_text), "%d", damage);
                         snprintf(hp_left_text, sizeof(hp_left_text), "%d", entity->hp);
 
-                        buf_write(special_message_buffer, &special_buffer_index, "Нанёс урона: ");
+                        if (critical_hit)
+                            buf_write(special_message_buffer, &special_buffer_index, "Критический удар: ");
+                        else
+                            buf_write(special_message_buffer, &special_buffer_index, "Нанёс урона: ");
                         buf_write(special_message_buffer, &special_buffer_index, damage_text);
                         buf_write(special_message_buffer, &special_buffer_index, "                 \nОсталось прочности: ");
                         buf_write(special_message_buffer, &special_buffer_index, hp_left_text);
@@ -470,13 +478,15 @@ RealtimeWorld* realtime_get_world(GameState* game_state, uint8_t generate_up_lad
     for (int i = 0; i < rand_range(surface / 50,  surface / 10); i++)
     {
         realtime_get_random_empty_cell(world, &rand_x, &rand_y);
-        spawn_entity(world, entity_factory_get_rock(rand_x, rand_y, 30));
+        spawn_entity(world, entity_factory_get_rock(rand_x, rand_y, 
+            BASE_RESOURCE_HP_MULITPLIER * game_state->adventure_depth + 20));
     }
     //Подземные деревья
     for (int i = 0; i < rand_range(surface / 50, surface / 10); i++)
     {
         realtime_get_random_empty_cell(world, &rand_x, &rand_y);
-        spawn_entity(world, entity_factory_get_tree(rand_x, rand_y, 20));
+        spawn_entity(world, entity_factory_get_tree(rand_x, rand_y, 
+            BASE_RESOURCE_HP_MULITPLIER * game_state->adventure_depth + 10));
     }
 
     //Хилки

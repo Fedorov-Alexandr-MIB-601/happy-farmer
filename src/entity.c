@@ -77,6 +77,14 @@ void EA_attacks_EB(Entity* A, Entity* B) {
 	B->hp = clamp(B->hp, 0, B->max_hp);
 }
 
+void EA_attacks_EB_add(Entity* A, Entity* B, int A_addittional_attack, int B_additional_defence) {
+	int damage = (A->attack + A_addittional_attack) - ((B->defence + B_additional_defence) / 2);
+	if (damage <= 0) damage = 1;
+	B->hp -= damage;
+
+	B->hp = clamp(B->hp, 0, B->max_hp);
+}
+
 
 void player_attacks_monster(Entity* player, Entity* monster, int additional_attack) {
 	int damage = player->attack + additional_attack - (monster->defence / 2);
