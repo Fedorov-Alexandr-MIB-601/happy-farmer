@@ -33,6 +33,7 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 	int magic_selected = 0;
 	int spare_selected = 0;
 	FightMenu fight_menu = FIGHT_MENU_MAIN;
+	int fight_menu_label = 0;
 
 	uint8_t running = TRUE;
 	while (running) {
@@ -237,7 +238,7 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 		if ((float)monster_entity->hp / (float)monster_entity->max_hp < 0.3) {
 			can_spare = TRUE;
 		}
-		if (game_state->player->hp == 0) {
+		if (game_state->player->hp == 0 || game_state->player->stamina == 0) {
 			result = FIGHT_RESULT_DEAD;
 			running = FALSE;
 			clear_screen();
@@ -247,6 +248,10 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 		}
 
 		//3. Отрисовка
+		if (rand_top(100) < 1) {
+			fight_menu_label = rand_top(7);
+		}
+
 		if (snowgrave_left > 0) printf(COLOR_CYAN);
 		printf("\033[H%s\n\n" COLOR_RESET, art);
 
@@ -259,7 +264,7 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 					printf("\n                КТОТАКОПС замёрзше  улыбается!\n                                                      \n");
 				}
 				else
-				switch (rand_top(7)) {
+				switch (fight_menu_label) {
 				case 0:
 					printf("\n                КТОТАКОПС безумно   улыбается!\n                                                      \n");
 					break;
@@ -273,7 +278,7 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 					printf("\n                КТОТАКОПС глупо     улыбается!\n                                                      \n");
 					break;
 				case 4:
-					printf("\n                КТОТАКОПС да да да  улыбается!\n                                                      \n");
+					printf("\n                КТОТАКОПС не только улыбается!\n                                                      \n");
 					break;
 				case 5:
 					printf("\n                КТОТАКОПС улыбается улыбается!\n                                                      \n");

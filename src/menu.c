@@ -207,7 +207,7 @@ void menu_make_snapshot(GameState* game_state) {
 	FILE* fp = fopen("diary.txt", "a");
 	FILE* stream = stdout;
 	for (int i = 0; i < 2; i++) {
-		fprintf(stream, "---- Зпись от %d дня в %s ----\n", game_state->current_day, get_military_time(game_state->current_hour));
+		fprintf(stream, "---- Запись от %d дня в %s ----\n", game_state->current_day, get_military_time(game_state->current_hour));
 		fprintf(stream, "Фермер по имени   %s   имеет у себя в рюкзаке:\n", game_state->player->username);
 		for (int item_id = 1; item_id < MAX_ITEMS_COUNT; item_id++)
 		{
@@ -225,6 +225,8 @@ void menu_make_snapshot(GameState* game_state) {
 
 
 }
+
+
 
 
 
@@ -557,9 +559,10 @@ void menu_print_character(GameState* game_state) {
 	print_colored_fraction(player->lantern.kerosene, player->lantern.max_kerosene);
 	printf("\n");
 	printf("\n");
-	printf("  - Золото: \033[33m%dG\033[0m\n", player->gold);
+	printf("  - Золото: ");
+	print_colored_gold(player->gold);
 
-	printf("\n\n- Инвентарь:\n");
+	printf("\n\n\n- Инвентарь:\n");
 	for (int i = 0; i < INVENTORY_SIZE; i++)
 	{
 		printf("  - Слот %d: %s\n", i, game_state->item_id_to_name[player->inventory[i]]);

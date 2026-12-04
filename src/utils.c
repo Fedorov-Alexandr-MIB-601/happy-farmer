@@ -295,7 +295,10 @@ void print_light_mode(LightMode light_mode) {
 }
 
 void print_colored_gold(int value) {
-	printf("\033[33m%dG\033[0m", value);
+	if (value >= 0)
+		printf("\033[33m%dG\033[0m", value);
+	else
+		printf("\033[31m%dG\033[0m", value);
 }
 
 void print_char_tree(int r, int g, int b) {

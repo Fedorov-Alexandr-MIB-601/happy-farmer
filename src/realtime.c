@@ -15,7 +15,7 @@
 
 
 
-
+#define SPECIAL_MESSAGE_BUFFER_SIZE 1024
 // Вспомогательная функция для копирования строки в буфер отрисовки
 static inline void buf_write(char* buf, int* idx, const char* str) {
     while (*str) {
@@ -28,7 +28,9 @@ static inline void buf_write(char* buf, int* idx, const char* str) {
 
 void realtime_adventure(GameState* game_state) {
     init_terminal();
-    printf("\033[?25l\033[2J");
+
+    AdventureResult* adv_result = &game_state->advenure_result; //Сократитель ссылок
+    init_adventure_result(adv_result);
 
     game_state->adventure_depth = 1;
 
@@ -43,7 +45,8 @@ void realtime_adventure(GameState* game_state) {
     char* buffer = malloc(32768 * sizeof(char));
 
     int special_buffer_index = 0;
-    char special_message_buffer[256]= {' '};
+    
+    char special_message_buffer[SPECIAL_MESSAGE_BUFFER_SIZE]= {' '};
     
     uint8_t running = TRUE;
     while (running) {
@@ -75,33 +78,33 @@ void realtime_adventure(GameState* game_state) {
             x_dir = 0;
             y_dir = -1;
             special_buffer_index = 0;
-            for (int i = 0; i < 255; i++)
+            for (int i = 0; i < SPECIAL_MESSAGE_BUFFER_SIZE - 1; i++)
                 special_message_buffer[i] = ' ';
-            special_message_buffer[255] = '\0';
+            special_message_buffer[SPECIAL_MESSAGE_BUFFER_SIZE - 1] = '\0';
         }
         if (key == 'a' || key == 'A') {
             x_dir = -1;
             y_dir = 0;
             special_buffer_index = 0;
-            for (int i = 0; i < 255; i++)
+            for (int i = 0; i < SPECIAL_MESSAGE_BUFFER_SIZE - 1; i++)
                 special_message_buffer[i] = ' ';
-            special_message_buffer[255] = '\0';
+            special_message_buffer[SPECIAL_MESSAGE_BUFFER_SIZE - 1] = '\0';
         }
         if (key == 's' || key == 'S') {
             x_dir = 0;
             y_dir = 1;
             special_buffer_index = 0;
-            for (int i = 0; i < 255; i++)
+            for (int i = 0; i < SPECIAL_MESSAGE_BUFFER_SIZE - 1; i++)
                 special_message_buffer[i] = ' ';
-            special_message_buffer[255] = '\0';
+            special_message_buffer[SPECIAL_MESSAGE_BUFFER_SIZE - 1] = '\0';
         }
         if (key == 'd' || key == 'D') {
             x_dir = 1;
             y_dir = 0;
             special_buffer_index = 0;
-            for (int i = 0; i < 255; i++)
+            for (int i = 0; i < SPECIAL_MESSAGE_BUFFER_SIZE - 1; i++)
                 special_message_buffer[i] = ' ';
-            special_message_buffer[255] = '\0';
+            special_message_buffer[SPECIAL_MESSAGE_BUFFER_SIZE - 1] = '\0';
         }
 
         // 2. UPDATE
@@ -117,7 +120,15 @@ void realtime_adventure(GameState* game_state) {
 
             lantern_decrement_kerosine(&(player->lantern));
 
+            int old_healbox_count = adv_result->healbox_taken;
             try_process_trigger(game_state, &world, *p_player_pos_x, *p_player_pos_y);
+            int new_healbox_count = adv_result->healbox_taken;
+
+            if (new_healbox_count > old_healbox_count) {
+                buf_write(special_message_buffer, &special_buffer_index, COLOR_GREEN "АПТЕЧКА (ТМ)" COLOR_RESET " - Одно прикосновение, и здоровье снова в" 
+                    COLOR_DARK_RED " сердце " COLOR_RESET "вашем содержится!\n");
+            }
+
             p_player_pos_x = &world->entities[world->entity_player_index].x; //Ссылка на world может быть устаревшей
             p_player_pos_y = &world->entities[world->entity_player_index].y;
 
@@ -166,19 +177,38 @@ void realtime_adventure(GameState* game_state) {
                     world->entities[world->entity_player_index].y + y_dir);
                 if (entity != NULL) {
                     if (entity->type != EntityMonster) {
+                        int damage = entity->hp;
                         EA_attacks_EB(&world->entities[world->entity_player_index], entity);
+                        damage -= entity->hp;
+                        delta_stamina(player, -2);
+                        char damage_text[32] = {'\0'};
+                        char hp_left_text[32] = { '\0' };
+                        snprintf(damage_text, sizeof(damage_text), "%d", damage);
+                        snprintf(hp_left_text, sizeof(hp_left_text), "%d", entity->hp);
+
+                        buf_write(special_message_buffer, &special_buffer_index, "Нанёс урона: ");
+                        buf_write(special_message_buffer, &special_buffer_index, damage_text);
+                        buf_write(special_message_buffer, &special_buffer_index, "                 \nОсталось прочности: ");
+                        buf_write(special_message_buffer, &special_buffer_index, hp_left_text);
+
                         if (entity->hp == 0) {
+                            if (entity->type == EntityRock) {
+                                adv_result->rocks_mined++;
+                            }
+                            else if (entity->type == EntityTree) {
+                                adv_result->trees_mined++;
+                            }
                             entity->is_alive = FALSE;
                             set_bit(&world->map[entity->y][entity->x], MAP_BITMASK_COLLISION, FALSE);
                             entity->x = -1;
                             entity->y = -1;
                             if (add_item(player, entity->drop_item_id)) {
-                                buf_write(special_message_buffer, &special_buffer_index, COLOR_GREEN "Получен предмет " COLOR_RESET);
+                                buf_write(special_message_buffer, &special_buffer_index, COLOR_GREEN "                     \nПолучен предмет " COLOR_RESET);
                                 buf_write(special_message_buffer, &special_buffer_index, game_state->item_id_to_name[entity->drop_item_id]);
                                 buf_write(special_message_buffer, &special_buffer_index, COLOR_GREEN "! " COLOR_RESET);
                             }
                             else {
-                                buf_write(special_message_buffer, &special_buffer_index, COLOR_RED "В инвентаре нет места! " COLOR_RESET);
+                                buf_write(special_message_buffer, &special_buffer_index, COLOR_RED "                     \nВ инвентаре нет места! " COLOR_RESET);
                             }
 
                         }
@@ -187,6 +217,7 @@ void realtime_adventure(GameState* game_state) {
                         FightResult fight_result = start_fight(game_state, &world->entities[world->entity_player_index], entity);
                         switch (fight_result) {
                         case FIGHT_RESULT_VICTORY:
+                            adv_result->monsters_killed++;
                             entity->is_alive = FALSE;
                             set_bit(&world->map[entity->y][entity->x], MAP_BITMASK_COLLISION, FALSE);
                             entity->x = -1;
@@ -199,6 +230,7 @@ void realtime_adventure(GameState* game_state) {
                             }
                             break;
                         case FIGHT_RESULT_SPARE:
+                            adv_result->monsters_spared++;
                             entity->is_alive = FALSE;
                             set_bit(&world->map[entity->y][entity->x], MAP_BITMASK_COLLISION, FALSE);
                             entity->x = -1;
@@ -225,6 +257,10 @@ void realtime_adventure(GameState* game_state) {
             print_colored_gold(player->gold / 2);
             printf(" пока ты был в отключке :(\n");
             player->gold /= 2;
+            printf("Кроме того, компания" COLOR_GREEN " АПТЕЧКА (ТМ)" COLOR_RESET " взыскала с тебя ");
+            print_colored_gold(10 * adv_result->healbox_taken);
+            printf(" за использованные тобой " COLOR_GREEN "АПТЕЧКИ (ТМ)" COLOR_RESET "\n\n");
+            player->gold -= 10 * adv_result->healbox_taken;
             break;
         }
         // 3. RENDER
@@ -344,6 +380,9 @@ void realtime_adventure(GameState* game_state) {
 
     restore_terminal();
     clearerr(stdin);
+
+    adv_result->level_depth = game_state->adventure_depth;
+    realtime_adventure_diary(game_state, adv_result);
 }
 
 
@@ -561,9 +600,10 @@ uint8_t try_process_trigger(GameState* game_state, RealtimeWorld** pworld, int x
         entity->x = -1;
         entity->y = -1;
         emit_beep(440);
+        game_state->advenure_result.healbox_taken++;
         return TRUE;
 
-    case EntityLadderDown: {
+    case EntityLadderDown:;
         int reward = BASE_GOLD_MULITPLIER * game_state->adventure_depth;
         float bonus = 1;
         if (game_state->player->lantern.light_mode == LIGHTMODE_BRIGHT)
@@ -573,7 +613,6 @@ uint8_t try_process_trigger(GameState* game_state, RealtimeWorld** pworld, int x
         game_state->current_hour++;
         realtime_next_floor(game_state, pworld, TRUE);
         return TRUE;
-    }
     }
 
     return FALSE;
@@ -662,4 +701,53 @@ uint8_t realtime_is_cell_creaking(RealtimeWorld* world, int x, int y) {
     if (get_bit(&(world->map[y][x]), MAP_BITMASK_CREAKING))
         return TRUE;
     return FALSE;
+}
+
+
+
+void realtime_adventure_diary(GameState* game_state, AdventureResult* adv_result) {
+    //На экран и в файл
+    FILE* fp = fopen("diary.txt", "a");
+    FILE* stream = stdout;
+    for (int i = 0; i < 2; i++) {
+        fprintf(stream, "---- Итоги приключения от %d дня в %s ----\n", game_state->current_day, get_military_time(game_state->current_hour));
+        fprintf(stream, "Фермер по имени   %s   обвиняется в:\n", game_state->player->username);
+        fprintf(stream, "- Достижении этажа подземелья номер %d\n", adv_result->level_depth);
+        fprintf(stream, "- Добыче камней в количестве %d шт.\n", adv_result->rocks_mined);
+        fprintf(stream, "- Добыче деревьев в количестве %d шт.\n", adv_result->trees_mined);
+        fprintf(stream, "- Использовании продукции компании" COLOR_GREEN " АПТЕЧКА (ТМ) " COLOR_RESET "в количестве %d шт.\n", adv_result->healbox_taken);
+
+        if((adv_result->monsters_killed - 1) % 10 == 0)
+            fprintf(stream, "- Убийстве  %d  монстра\n", adv_result->monsters_killed);
+        else
+            fprintf(stream, "- Убийстве  %d  монстров\n", adv_result->monsters_killed);
+
+        if ((adv_result->monsters_spared - 1) % 10 == 0)
+            fprintf(stream, "- Пощаде    %d  монстра\n", adv_result->monsters_spared);
+        else
+            fprintf(stream, "- Пощаде    %d  монстров\n", adv_result->monsters_spared);
+
+        fprintf(stream, "----\n\n\n");
+
+        if (i == 1) break;
+        stream = fp;
+    }
+
+    fclose(fp);
+
+
+}
+
+
+void init_adventure_result(AdventureResult* adv_result) {
+    adv_result->is_farmer_gospitalized = FALSE;
+    adv_result->level_depth = 0;
+    adv_result->healbox_taken = 0;
+    adv_result->monsters_killed = 0;
+    adv_result->monsters_spared = 0;
+    adv_result->rocks_mined = 0;
+    adv_result->trees_mined = 0;
+
+
+
 }

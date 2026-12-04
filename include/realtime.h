@@ -23,6 +23,10 @@ typedef struct
 	int entity_player_index;
 } RealtimeWorld;
 
+
+
+void init_adventure_result(AdventureResult* adv_result);
+
 #define MAP_BITMASK_WALL 0
 #define MAP_BITMASK_CREAKING 1
 #define MAP_BITMASK_COLLISION 2
@@ -44,13 +48,11 @@ void realtime_free_world(RealtimeWorld* world);
 //Пытается сдвинуть сущность, учитывая коллизию. Изменяет world. Если получилось -> TRUE
 uint8_t try_move_entity(RealtimeWorld* world, Entity* entity, int direction_x, int direction_y);
 
-int main_realtime(void);
 
 void realtime_adventure(GameState* game_state);
 
 //Возвращает индекс заспавненной сущности
 int spawn_entity(RealtimeWorld* world, Entity entity);
-Entity* spawn_entity_trigger(RealtimeWorld* world, Entity entity);
 
 Entity* find_entity_by_pos(RealtimeWorld* world, int x, int y);
 
@@ -68,3 +70,8 @@ uint8_t realtime_is_cell_empty(RealtimeWorld* world, int x, int y);
 uint8_t realtime_is_cell_creaking(RealtimeWorld* world, int x, int y);
 
 void realtime_next_floor(GameState* game_state, RealtimeWorld** pworld, uint8_t generate_up_ladder);
+
+
+
+
+void realtime_adventure_diary(GameState* game_state, AdventureResult* adv_result);
