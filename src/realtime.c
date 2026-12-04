@@ -16,12 +16,7 @@
 
 
 #define SPECIAL_MESSAGE_BUFFER_SIZE 1024
-// Вспомогательная функция для копирования строки в буфер отрисовки
-static inline void buf_write(char* buf, int* idx, const char* str) {
-    while (*str) {
-        buf[(*idx)++] = *str++;
-    }
-}
+
 
 #include "utils.h"
 #include "player.h"
@@ -177,7 +172,7 @@ void realtime_adventure(GameState* game_state) {
                     world->entities[world->entity_player_index].y + y_dir);
                 if (entity != NULL) {
                     if (entity->type != EntityMonster) {
-                        uint8_t critical_hit = rand_top(1 + 1);
+                        uint8_t critical_hit = rand_top(100) < 10;
                         int damage = entity->hp;
                         if (critical_hit)
                             EA_attacks_EB_add(&world->entities[world->entity_player_index], entity, 
@@ -387,7 +382,6 @@ void realtime_adventure(GameState* game_state) {
     realtime_free_world(world);
 
     restore_terminal();
-    clearerr(stdin);
 
     adv_result->level_depth = game_state->adventure_depth;
     realtime_adventure_diary(game_state, adv_result);
@@ -479,14 +473,14 @@ RealtimeWorld* realtime_get_world(GameState* game_state, uint8_t generate_up_lad
     {
         realtime_get_random_empty_cell(world, &rand_x, &rand_y);
         spawn_entity(world, entity_factory_get_rock(rand_x, rand_y, 
-            BASE_RESOURCE_HP_MULITPLIER * game_state->adventure_depth + 20));
+            BASE_RESOURCE_HP_MULITPLIER * (game_state->adventure_depth - 1) + 30));
     }
     //Подземные деревья
     for (int i = 0; i < rand_range(surface / 50, surface / 10); i++)
     {
         realtime_get_random_empty_cell(world, &rand_x, &rand_y);
         spawn_entity(world, entity_factory_get_tree(rand_x, rand_y, 
-            BASE_RESOURCE_HP_MULITPLIER * game_state->adventure_depth + 10));
+            BASE_RESOURCE_HP_MULITPLIER * (game_state->adventure_depth - 1) + 20));
     }
 
     //Хилки
@@ -500,9 +494,9 @@ RealtimeWorld* realtime_get_world(GameState* game_state, uint8_t generate_up_lad
     for (int i = 0; i < rand_range(1, 5 + surface / 100); i++)
     {
         realtime_get_random_empty_cell(world, &rand_x, &rand_y);
-        int hp = BASE_MONSTER_HP_MULITPLIER * game_state->adventure_depth + 40;
-        int defence = BASE_MONSTER_DEFENCE_MULITPLIER * game_state->adventure_depth + 9;
-        int attack = BASE_MONSTER_ATTACK_MULITPLIER * game_state->adventure_depth + 9;
+        int hp = BASE_MONSTER_HP_MULITPLIER * (game_state->adventure_depth - 1) + 40;
+        int defence = BASE_MONSTER_DEFENCE_MULITPLIER * (game_state->adventure_depth - 1) + 10;
+        int attack = BASE_MONSTER_ATTACK_MULITPLIER * (game_state->adventure_depth - 1) + 10;
 
         spawn_entity(world, entity_factory_get_monster(rand_x, rand_y, hp, hp, attack, defence));
     }

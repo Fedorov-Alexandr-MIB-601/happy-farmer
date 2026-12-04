@@ -19,7 +19,7 @@
 
 #include "realtime.h"
 
-
+#include "qte.h"
 int main() 
 {
 #ifdef _WIN32
@@ -38,8 +38,7 @@ int main()
 
 	redraw_to_header();
 	
-	 
-
+	
 	
 	GameState game_state;
 	game_state.player = NULL;

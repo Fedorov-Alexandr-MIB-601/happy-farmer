@@ -4,7 +4,7 @@
 #include "parser.h"
 #include "constants.h"
 #include <string.h>
-
+#include "qte.h"
 
 
 #include "utils.h"
@@ -35,6 +35,7 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 	FightMenu fight_menu = FIGHT_MENU_MAIN;
 	int fight_menu_label = 0;
 
+	uint8_t need_clear_screen = FALSE;
 	uint8_t running = TRUE;
 	while (running) {
 		//1. Ввод
@@ -93,15 +94,66 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 				fight_menu = selected + 1;
 				break;
 			case FIGHT_MENU_FIGHT:
-				emit_beep(1000);
-				emit_beep(1200);
-				emit_beep(800);
-				emit_beep(400);
-				emit_beep(200);
+				need_clear_screen = TRUE;
+				float qte_result = start_qte("Проверка на меткость");
+				if (qte_result < 0.0) qte_result *= -1;
 
-				sleep_ms(500);
-				player_attacks_monster(player_entity, monster_entity, 0);
-				emit_beep(400);
+				if (qte_result > 0.5)
+					emit_beep(200);
+				else
+					emit_beep(800);
+				
+				if (qte_result < 0.05) {
+					emit_beep(1000);
+					emit_beep(1200);
+					emit_beep(1000);
+					emit_beep(1200);
+					emit_beep(1000);
+					emit_beep(1200);
+
+					sleep_ms(500);
+					player_attacks_monster(player_entity, monster_entity, player_entity->attack);
+					emit_beep(400);
+
+				}
+				else if (qte_result < 0.15) {
+					emit_beep(1000);
+					emit_beep(1200);
+					emit_beep(800);
+					emit_beep(400);
+					emit_beep(800);
+					emit_beep(400);
+
+					sleep_ms(500);
+					player_attacks_monster(player_entity, monster_entity, player_entity->attack / 2);
+					emit_beep(400);
+
+				}
+				else if (qte_result < 0.5) {
+					emit_beep(1000);
+					emit_beep(1200);
+					emit_beep(800);
+					emit_beep(400);
+					emit_beep(200);
+
+					sleep_ms(500);
+					player_attacks_monster(player_entity, monster_entity, 0);
+					emit_beep(400);
+					
+				}
+				else if (qte_result < 1.0) {
+					emit_beep(1000);
+					emit_beep(1200);
+					emit_beep(800);
+					emit_beep(400);
+					emit_beep(200);
+
+					sleep_ms(500);
+					player_attacks_monster(player_entity, monster_entity, player_entity->attack / -2);
+					emit_beep(400);
+
+				}
+
 				if (monster_entity->hp > 0 && snowgrave_left <= 0) {
 					monster_attacks_player(player_entity, monster_entity, 0);
 					game_state->player->hp = player_entity->hp;
@@ -110,7 +162,7 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 					emit_beep(300);
 				}
 				sleep_ms(250);
-				snowgrave_left--;
+
 
 				fight_menu = FIGHT_MENU_MAIN;
 				if (monster_entity->hp == 0) {
@@ -124,7 +176,8 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 					running = FALSE;
 					result = FIGHT_RESULT_VICTORY;
 				}
-				
+
+				snowgrave_left--;
 				break;
 
 			case FIGHT_MENU_DEFENCE:
@@ -235,6 +288,10 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 		}
 
 		//2. Обработка
+		if (need_clear_screen) {
+			need_clear_screen = FALSE;
+			clear_screen();
+		}
 		if ((float)monster_entity->hp / (float)monster_entity->max_hp < 0.3) {
 			can_spare = TRUE;
 		}
@@ -438,6 +495,9 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 		}
 		
 		fflush(stdout);
+		
+		// 4. TIMING (~30 FPS)
+		sleep_ms(33);
 	}
 
 	free(art);

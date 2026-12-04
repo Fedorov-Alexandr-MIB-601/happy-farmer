@@ -75,3 +75,10 @@ void emit_beep(uint32_t freq);
 
 uint64_t get_time_ms(void);
 #endif
+
+// Вспомогательная функция для копирования строки в буфер отрисовки
+static inline void buf_write(char* buf, int* idx, const char* str) {
+	while (*str) {
+		buf[(*idx)++] = *str++;
+	}
+}
