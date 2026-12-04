@@ -52,7 +52,7 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 				break;
 			case FIGHT_MENU_MAGIC:
 				magic_selected += 1;
-				magic_selected %= 2;
+				magic_selected %= 3;
 				emit_beep(680);
 				break;
 			case FIGHT_MENU_SPARE:
@@ -71,7 +71,7 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 				break;
 			case FIGHT_MENU_MAGIC:
 				magic_selected -= 1;
-				magic_selected = (magic_selected + 2) % 2;
+				magic_selected = (magic_selected + 3) % 3;
 				emit_beep(680);
 				break;
 			case FIGHT_MENU_SPARE:
@@ -245,7 +245,7 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 				break;
 			case FIGHT_MENU_MAGIC:
 				if (magic_selected == 0) {
-					if (game_state->player->stamina >= 25) {
+					if (game_state->player->stamina > 25) {
 						emit_beep(520);
 						sleep_ms(250);
 						emit_beep(670);
@@ -273,7 +273,7 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 					}
 				}
 				else if (magic_selected == 1) {
-					if (game_state->player->stamina >= 30) {
+					if (game_state->player->stamina > 30) {
 						for (int i = 0; i < 4; i++)
 						{
 							emit_beep(520);
@@ -289,6 +289,34 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 						snowgrave_left = 2;
 						emit_beep(1520);
 
+						fight_menu = FIGHT_MENU_MAIN;
+					}
+					else {
+						emit_beep(120);
+					}
+				}
+				else if (magic_selected == 2) {
+					if (game_state->player->stamina > 49) {
+						emit_beep(520);
+						sleep_ms(50);
+						emit_beep(670);
+						sleep_ms(50);
+						emit_beep(820);
+						sleep_ms(50);
+						emit_beep(1070);
+						sleep_ms(50);
+						
+						can_spare = TRUE;
+						delta_stamina(game_state->player, -49);
+
+						if (monster_entity->hp > 0 && snowgrave_left <= 0) {
+							monster_attacks_player(player_entity, monster_entity, 0);
+							game_state->player->hp = player_entity->hp;
+							emit_beep(300);
+							emit_beep(500);
+							emit_beep(300);
+						}
+						snowgrave_left--;
 						fight_menu = FIGHT_MENU_MAIN;
 					}
 					else {
@@ -360,35 +388,44 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 
 		switch (fight_menu) {
 		case FIGHT_MENU_MAIN:
-			if (can_spare)
-				printf("\n                " COLOR_DARK_YELLOW "КТОТАКОПС" COLOR_RESET " безмятежно улыбается!\n                                                      \n");
+			if (can_spare) {
+				printf("\n                " COLOR_DARK_YELLOW "КТОТАКОПС" COLOR_RESET " безмятежно улыбается!");
+				printf("                                                               \n");
+				printf("                                                               \n");
+
+			}
 			else {
 				if (snowgrave_left > 0) {
-					printf("\n                КТОТАКОПС замёрзше  улыбается!\n                                                      \n");
+					printf("\n                КТОТАКОПС замёрзше  улыбается!");
+					printf("                                                               \n");
+					printf("                                                               \n");
 				}
-				else
-				switch (fight_menu_label) {
-				case 0:
-					printf("\n                КТОТАКОПС безумно   улыбается!\n                                                      \n");
-					break;
-				case 1:
-					printf("\n                КТОТАКОПС смешно    улыбается!\n                                                      \n");
-					break;
-				case 2:
-					printf("\n                КТОТАКОПС задумчиво улыбается!\n                                                      \n");
-					break;
-				case 3:
-					printf("\n                КТОТАКОПС глупо     улыбается!\n                                                      \n");
-					break;
-				case 4:
-					printf("\n                КТОТАКОПС не только улыбается!\n                                                      \n");
-					break;
-				case 5:
-					printf("\n                КТОТАКОПС улыбается улыбается!\n                                                      \n");
-					break;
-				case 6:
-					printf("\n                КТОТАКОПС круто     улыбается!\n                                                      \n");
-					break;
+				else {
+					switch (fight_menu_label) {
+					case 0:
+						printf("\n                КТОТАКОПС безумно   улыбается! ");
+						break;
+					case 1:
+						printf("\n                КТОТАКОПС смешно    улыбается! ");
+						break;
+					case 2:
+						printf("\n                КТОТАКОПС задумчиво улыбается! ");
+						break;
+					case 3:
+						printf("\n                КТОТАКОПС глупо     улыбается! ");
+						break;
+					case 4:
+						printf("\n                КТОТАКОПС не только улыбается! ");
+						break;
+					case 5:
+						printf("\n                КТОТАКОПС улыбается улыбается! ");
+						break;
+					case 6:
+						printf("\n                КТОТАКОПС круто     улыбается! ");
+						break;
+					}
+					printf("                                                               \n");
+					printf("                                                               \n");
 				}
 			}
 			break;
@@ -415,12 +452,16 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 			break;
 		case FIGHT_MENU_MAGIC:
 			if (magic_selected == 0) {
-				printf("\n    \033[31m♥\033[0m Лечащае слово            Снежная могила         ");
+				printf("\n    \033[31m♥\033[0m Лечащае слово     Снежная могила       Доброе слово         ");
 				printf("\n      25 ОВ  Восстанавливает от 30 до 40 здоровья         \n");
 			}
 			else if (magic_selected == 1) {
-				printf("\n      Лечащае слово          \033[31m♥\033[0m Снежная могила         ");
-				printf("\n      30 ОВ  Замораживает противника на 2 хода         \n");
+				printf("\n      Лечащае слово   \033[31m♥\033[0m Снежная могила       Доброе слово         ");
+				printf("\n      30 ОВ  Замораживает противника на 2 хода           \n");
+			}
+			else if (magic_selected == 2) {
+				printf("\n      Лечащае слово     Снежная могила     \033[31m♥\033[0m Доброе слово         ");
+				printf("\n      49 ОВ  Противник захочет пощадить вас              \n");
 			}
 			break;
 		case FIGHT_MENU_SPARE:

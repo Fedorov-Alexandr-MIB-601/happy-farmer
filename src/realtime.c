@@ -103,8 +103,19 @@ void realtime_adventure(GameState* game_state) {
         }
 
         // 2. UPDATE
-
-        
+        int m_dir_x[4] = { 0, 0, -1, 1 };
+        int m_dir_y[4] = { -1, 1, 0, 0 };
+        for (int i = 0; i < world->entities_count; i++)
+        {
+            if (world->entities[i].type == EntityMonster) {
+                
+                if (rand_top(1000) < 50) {
+                    int dir = rand_top(4);
+                    try_move_entity(world, &world->entities[i], m_dir_x[dir], m_dir_y[dir]);
+                }
+                
+            }
+        }
 
         int* p_player_pos_x = &world->entities[world->entity_player_index].x;
         int* p_player_pos_y = &world->entities[world->entity_player_index].y;
