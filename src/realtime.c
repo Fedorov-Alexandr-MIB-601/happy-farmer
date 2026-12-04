@@ -36,7 +36,7 @@ void realtime_adventure(GameState* game_state) {
 
     Player* player = game_state->player;
 
-    RealtimeWorld* world = realtime_get_world(player, TRUE);
+    RealtimeWorld* world = realtime_get_world(game_state, TRUE);
     
     
 
@@ -437,7 +437,8 @@ void realtime_free_map(uint8_t** map, int height, int width) {
 }
 
 //Возвращает указатель на мир с игроком
-RealtimeWorld* realtime_get_world(Player* player, uint8_t generate_up_ladder) {
+RealtimeWorld* realtime_get_world(GameState* game_state, uint8_t generate_up_ladder) {
+    Player* player = game_state->player;
     RealtimeWorld* world = malloc(sizeof(RealtimeWorld));
     world->player = player;
 
@@ -489,7 +490,11 @@ RealtimeWorld* realtime_get_world(Player* player, uint8_t generate_up_ladder) {
     for (int i = 0; i < rand_range(1, 5 + surface / 100); i++)
     {
         realtime_get_random_empty_cell(world, &rand_x, &rand_y);
-        spawn_entity(world, entity_factory_get_monster(rand_x, rand_y, 50, 50, 10, 10));
+        int hp = BASE_MONSTER_HP_MULITPLIER * game_state->adventure_depth + 40;
+        int defence = BASE_MONSTER_DEFENCE_MULITPLIER * game_state->adventure_depth + 9;
+        int attack = BASE_MONSTER_ATTACK_MULITPLIER * game_state->adventure_depth + 9;
+
+        spawn_entity(world, entity_factory_get_monster(rand_x, rand_y, hp, hp, attack, defence));
     }
     
 
@@ -623,8 +628,9 @@ void realtime_next_floor(GameState* game_state, RealtimeWorld** pworld, uint8_t 
     Player* player = world->player;
 
     realtime_free_world(world);
-    *pworld = realtime_get_world(player, generate_up_ladder);
     game_state->adventure_depth++;
+    *pworld = realtime_get_world(game_state, generate_up_ladder);
+    
     clear_screen();
 }
 

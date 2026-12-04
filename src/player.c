@@ -84,3 +84,24 @@ void delta_stamina(Player* player, int value) {
 	if (player->stamina < 0)
 		player->stamina = 0;
 }
+
+
+void player_add_xp(Player* player, int value) { 
+	player->xp += value;
+	while (player->xp >= player->lv * 20) {
+		player->xp -= player->lv * 20;
+		player_increase_lv(player);
+	}
+}
+
+void player_increase_lv(Player* player) {
+	player->lv++;
+	player->attack += 2;
+	player->defence += 1;
+	player->max_hp += 5;
+	player->hp += 5;
+
+	player->max_stamina += 1;
+	player->stamina += 1;
+
+}

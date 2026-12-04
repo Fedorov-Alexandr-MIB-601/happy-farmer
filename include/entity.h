@@ -43,3 +43,5 @@ Entity entity_factory_get_tree(int x, int y, int hp);
 void EA_attacks_EB(Entity* A, Entity* B);
 void player_attacks_monster(Entity* player, Entity* monster, int additional_attack);
 void monster_attacks_player(Entity* player, Entity* monster, int adittional_defence);
+
+void sync_entity_with_player(Entity* player_entity, Player* player);

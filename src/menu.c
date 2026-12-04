@@ -549,6 +549,9 @@ void menu_print_character(GameState* game_state) {
 
 	printf("- Имя: \033[36m%s\033[0m\n", player->username);
 
+	printf("  - УР %d   ОП %d/%d\n", player->lv, player->xp, player->lv * 20);
+	printf("  - Атака: %d\n  - Защита: %d\n\n", player->attack, player->defence);
+
 	printf("  - Здоровье: ");
 	print_colored_fraction(player->hp, player->max_hp);
 	printf("\n");

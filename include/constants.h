@@ -53,7 +53,14 @@ typedef enum {
 #define MAP_MAX_SIZE 30
 
 
+
 extern int BASE_GOLD_MULITPLIER;
+
+extern int BASE_RESOURCE_HP_MULITPLIER;
+extern int BASE_MONSTER_HP_MULITPLIER;
+extern int BASE_MONSTER_DEFENCE_MULITPLIER;
+extern int BASE_MONSTER_ATTACK_MULITPLIER;
+
 
 extern int COST_KEROSENE;
 

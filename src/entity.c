@@ -93,3 +93,10 @@ void monster_attacks_player(Entity* player, Entity* monster, int adittional_defe
 
 	player->hp = clamp(player->hp, 0, player->max_hp);
 }
+
+void sync_entity_with_player(Entity* player_entity, Player* player) {
+	player_entity->attack = player->attack;
+	player_entity->defence = player->defence;
+	player_entity->hp = player->hp;
+	player_entity->max_hp = player->max_hp;
+}

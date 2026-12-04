@@ -340,7 +340,9 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 			printf("\n                ПОБЕДА! Получено %d ОП и ", reward_xp);
 			print_colored_gold(reward_gold);
 			game_state->player->gold += reward_gold;
-			game_state->player->xp += reward_xp;
+			player_add_xp(game_state->player, reward_xp);
+			sync_entity_with_player(player_entity, game_state->player);
+
 			printf("                                                           \n\n");
 			break;
 		case FIGHT_MENU_VICTORY_SPARE:
@@ -350,7 +352,9 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 			printf("\n                ПОЩАДА! Получено %d ОП и ", reward_xp2);
 			print_colored_gold(reward_gold2);
 			game_state->player->gold += reward_gold2;
-			game_state->player->xp += reward_xp2;
+			player_add_xp(game_state->player, reward_xp2);
+			sync_entity_with_player(player_entity, game_state->player);
+
 			printf("                                                           \n\n");
 			break;
 		case FIGHT_MENU_FLEE:

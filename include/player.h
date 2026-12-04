@@ -40,3 +40,7 @@ void init_player(Player* player, char* username);
 
 void delta_hp(Player* player, int value);
 void delta_stamina(Player* player, int value);
+
+void player_add_xp(Player* player, int value); //ОТСЫЛКА НА AD_XP !???
+
+void player_increase_lv(Player* player); 
