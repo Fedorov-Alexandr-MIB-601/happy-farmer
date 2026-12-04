@@ -181,15 +181,61 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 				break;
 
 			case FIGHT_MENU_DEFENCE:
-				emit_beep(120);
-				emit_beep(220);
-				emit_beep(120);
-				sleep_ms(250);
-				emit_beep(320);
-				emit_beep(420);
+				need_clear_screen = TRUE;
+				float qte_result2 = start_qte("Проверка на ловкость");
+				if (qte_result2 < 0.0) qte_result2 *= -1;
+
+				int additional_defence = 0;
+				if (qte_result2 < 0.1) {
+					emit_beep(120);
+					emit_beep(220);
+					emit_beep(120);
+					sleep_ms(250);
+					emit_beep(320);
+					emit_beep(420);
+					additional_defence = player_entity->defence;
+				}
+				else if (qte_result2 < 0.15) {
+					emit_beep(120);
+					emit_beep(150);
+					emit_beep(120);
+					sleep_ms(250);
+					emit_beep(220);
+					emit_beep(320);
+					additional_defence = player_entity->defence / 2;
+				}
+				else if (qte_result2 < 0.5) {
+					emit_beep(120);
+					emit_beep(100);
+					emit_beep(120);
+					sleep_ms(250);
+					emit_beep(120);
+					emit_beep(220);
+					additional_defence = 0;
+				}
+				else if (qte_result2 < 1.0) {
+					emit_beep(79);
+					emit_beep(100);
+					emit_beep(80);
+					sleep_ms(250);
+					emit_beep(79);
+					emit_beep(100);
+					emit_beep(80);
+					additional_defence = player_entity->defence / -2;
+				}
+				else {
+					emit_beep(79);
+					sleep_ms(250);
+					emit_beep(80);
+					sleep_ms(250);
+					emit_beep(79);
+					sleep_ms(250);
+					emit_beep(80);
+					additional_defence = -player_entity->defence;
+				}
 
 				if (snowgrave_left <= 0) {
-					monster_attacks_player(player_entity, monster_entity, 10);
+					monster_attacks_player(player_entity, monster_entity, additional_defence);
 				}
 				snowgrave_left--;
 				game_state->player->hp = player_entity->hp;
