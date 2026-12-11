@@ -18,7 +18,7 @@ Stats get_empty_stats() {
 	stats.max_hurted = 0;
 
 	stats.total_realtime_played_seconds = 0;
-	stats.level_speedrun_record_seconds = 0;
+	stats.level_speedrun_record_seconds = -1;
 	stats.max_level_depth = 0;
 
 	return stats;

@@ -4,6 +4,7 @@
 #include "player.h"
 #include "map.h"
 #include <stdint.h>
+#include <time.h>
 //		----	Структуры	----
 
 
@@ -27,4 +28,7 @@ typedef struct {
 	int adventure_depth;
 	char item_id_to_name[MAX_ITEMS_COUNT][MAX_TOKEN_LENGTH];
 	AdventureResult advenure_result;
+
+	time_t last_time_loaded;
+
 } GameState;

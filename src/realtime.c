@@ -9,7 +9,7 @@
 #include "menu.h"
 #include "fight.h"
 
-
+#include <time.h>
 
 
 
@@ -33,7 +33,6 @@ void realtime_adventure(GameState* game_state) {
 
     RealtimeWorld* world = realtime_get_world(game_state, TRUE);
     
-    
 
 
     // Буфер увеличен до 32768 байт для хранения невидимых ANSI escape-байт
@@ -56,6 +55,12 @@ void realtime_adventure(GameState* game_state) {
             if (exit != NULL) {
                 if (exit->type == EntityLadderUp)
                     running = FALSE;
+            }
+
+            time_t end_time = time(NULL);
+            double speedrun_time = difftime(end_time, world->start_time);
+            if (speedrun_time < player->stats.level_speedrun_record_seconds || game_state->player->stats.level_speedrun_record_seconds < 0) {
+                player->stats.level_speedrun_record_seconds = speedrun_time;
             }
         }
         if (key == 'l' || key == 'L') {
@@ -402,6 +407,7 @@ void realtime_adventure(GameState* game_state) {
     realtime_free_world(world);
 
     restore_terminal();
+    
 
     
     
@@ -409,6 +415,7 @@ void realtime_adventure(GameState* game_state) {
     if (player->stats.max_level_depth < adv_result->level_depth)
         player->stats.max_level_depth = adv_result->level_depth;
     realtime_adventure_diary(game_state, adv_result);
+
 }
 
 
@@ -475,7 +482,7 @@ RealtimeWorld* realtime_get_world(GameState* game_state, uint8_t generate_up_lad
     world->entities = calloc(intitial_entities_count, sizeof(Entity));
     world->max_entities_count = intitial_entities_count;
     world->entities_count = 0;
-    
+    world->start_time = time(NULL);
 
     //Спавн Entity
     int rand_x, rand_y;
@@ -645,6 +652,11 @@ uint8_t try_process_trigger(GameState* game_state, RealtimeWorld** pworld, int x
 
         game_state->player->gold += (int)((float)(reward)*bonus);
         game_state->current_hour++;
+        time_t end_time = time(NULL);
+        double speedrun_time = difftime(end_time, world->start_time);
+        if (speedrun_time < game_state->player->stats.level_speedrun_record_seconds || game_state->player->stats.level_speedrun_record_seconds < 0) {
+            game_state->player->stats.level_speedrun_record_seconds = speedrun_time;
+        }
         realtime_next_floor(game_state, pworld, TRUE);
         return TRUE;
     }

@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include "player.h"
 #include "entity.h"
+#include <time.h>
 
 //карта и игрок в ней
 typedef struct
@@ -21,6 +22,7 @@ typedef struct
 	Entity* entities; //Массив сущностей
 	int entities_count, max_entities_count;
 	int entity_player_index;
+	time_t start_time;
 } RealtimeWorld;
 
 

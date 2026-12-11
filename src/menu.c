@@ -5,7 +5,7 @@
 #include "utils.h"
 #include <string.h>
 #include "parser.h"
-
+#include <time.h>
 void feed_forward_time(GameState* game_state, int hours_to_skip) {
 	game_state->current_hour += hours_to_skip;
 	int days_passed = game_state->current_hour / HOURS_IN_DAY;
@@ -517,6 +517,7 @@ void make_character(GameState* game_state) {
 	init_player(player, username);
 
 	game_state->player = player;
+	game_state->last_time_loaded = time(NULL);
 	printf("Персонаж создан!");
 }
 
@@ -678,21 +679,77 @@ void menu_shop(GameState* game_state) {
 
 #include "serializer.h"
 
-int get_savefile_path(char* out_buffer) {
+void get_savefile_path(char* out_buffer, int slot) {
 	char filepath[MAX_TOKEN_LENGTH] = "saves/save";
-	printf("Выберите слот сохранения (1-3)\n");
-	int slot = get_int_input_range("", 1, 3);
 	char slot_str[MAX_TOKEN_LENGTH];
 	sprintf(slot_str, "%d", slot);
 	strcat(filepath, slot_str);
 	strcat(filepath, ".bin");
 	strcpy(out_buffer, filepath);
+}
+
+int ask_savefile_path(char* out_buffer) {
+	printf("Выберите слот сохранения (1-3) 0 - отмена\n");
+	int slot = get_int_input_range("", 0, 3);
+	if (slot == 0) return -1;
+	get_savefile_path(out_buffer, slot);
 	return slot;
 }
 
+void print_save_files() {
+	for (int slot = 1; slot <= 3; slot++)
+	{
+		char filename[MAX_TOKEN_LENGTH];
+		get_savefile_path(filename, slot);
+
+		SaveStructure save_structure;
+		if (deserialize_raw(filename, &save_structure)) {
+
+			struct tm date;
+			char date_buffer[MAX_TOKEN_LENGTH];
+
+#ifdef _WIN32
+			if (localtime_s(&date, &save_structure.timestamp) != NULL) continue;
+#else
+			if (localtime_r(&save_structure.timestamp, &date) == NULL) continue;
+#endif // _WIN32
+
+			if (strftime(date_buffer, sizeof(date_buffer), "%d.%m.%Y %H:%M:%S", &date) == 0) {
+				printf(COLOR_RED "Ошибка форматирования даты для слота %d\n\n" COLOR_RESET, slot);
+				continue;
+			};
+			
+
+
+			printf(COLOR_GREEN"[СЛОТ %d]"COLOR_RESET" - %s\n" , slot, date_buffer);
+			printf("- Имя "COLOR_CYAN"%s\n"COLOR_RESET, save_structure.player.username);
+			printf("- День %d\n", save_structure.current_day);
+			printf("- Золото ");
+			print_colored_gold(save_structure.player.gold);
+			printf("\n");
+			printf("- Время игры %d секунд\n", save_structure.player.stats.total_realtime_played_seconds);
+			printf("\n");
+		}
+		else {
+			printf(COLOR_RED"[СЛОТ %d] - [НЕТ ДАННЫХ]\n\n"COLOR_RESET, slot);
+		}
+
+	}
+}
+
 void menu_save(GameState* game_state) {
+	printf("----   СОХРАНЕНИЕ   ----\n");
+	print_save_files();
+
 	char filename[MAX_TOKEN_LENGTH];
-	int slot = get_savefile_path(filename);
+	int slot = ask_savefile_path(filename);
+	if (slot == -1) {
+		printf("Отмена\n");
+		return;
+	}
+	
+	game_state->player->stats.total_realtime_played_seconds += difftime(time(NULL), game_state->last_time_loaded);
+
 	if (serialize(filename, game_state)) {
 		printf(COLOR_GREEN "Сохранение в слот %d успешно выполнено\n" COLOR_RESET, slot);
 	}
@@ -700,9 +757,19 @@ void menu_save(GameState* game_state) {
 		printf(COLOR_RED "Не удалось сохраниться в слот %d\n" COLOR_RESET, slot);
 	}
 }
+
+
+
 void menu_load(GameState* out_game_state) {
+	printf("----   ЗАГРУЗКА   ----\n");
+	print_save_files();
+
 	char filename[MAX_TOKEN_LENGTH];
-	int slot = get_savefile_path(filename);
+	int slot = ask_savefile_path(filename);
+	if (slot == -1) {
+		printf("Отмена\n");
+		return;
+	}
 	if (deserialize(filename, out_game_state)) {
 		printf(COLOR_GREEN "Сохранение из слота %d успешно загружено\n" COLOR_RESET, slot);
 	}
