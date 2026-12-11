@@ -1,9 +1,9 @@
 #include "player.h"
-
 #include <string.h>
 
 void init_player(Player* player, char* username) {
 	strncpy(player->username, username, MAX_TOKEN_LENGTH);
+	player->stats = get_empty_stats();
 	player->hp = 100;
 	player->max_hp = 100;
 	player->stamina = 50;
@@ -70,11 +70,20 @@ void lantern_decrement_kerosine(Lantern* lantern) {
 
 
 void delta_hp(Player* player, int value) {
+	int tmp = player->hp;
 	player->hp += value;
 	if (player->hp > player->max_hp)
 		player->hp = player->max_hp;
 	if (player->hp < 0)
 		player->hp = 0;
+	int real_delta = player->hp - tmp;
+	if (real_delta < 0) {
+		player->stats.hurt_counter -= real_delta;
+		if (-player->stats.max_hurted < real_delta)
+			player->stats.max_hurted = -real_delta;
+	}
+		
+
 
 }
 void delta_stamina(Player* player, int value) {

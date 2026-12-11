@@ -1,5 +1,6 @@
 #pragma once
 #include "constants.h"
+#include "stats.h"
 
 typedef enum {
     LIGHTMODE_DISABLED,
@@ -7,6 +8,7 @@ typedef enum {
     LIGHTMODE_NORMAL,
     LIGHTMODE_BRIGHT
 } LightMode;
+
 
 typedef struct {
     int kerosene;
@@ -16,12 +18,13 @@ typedef struct {
 
 typedef struct {
     char username[MAX_TOKEN_LENGTH];
+    Stats stats;
     int hp;
     int max_hp;
     int stamina;
     int max_stamina;
     int gold;
-    int x, y; // Координаты на карте приключения
+    int x, y; // Не используется. (оставлено для обратной совместимости)
     int inventory[INVENTORY_SIZE];
     Lantern lantern;
     int attack;

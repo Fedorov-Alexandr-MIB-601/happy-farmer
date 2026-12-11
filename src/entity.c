@@ -85,21 +85,23 @@ void EA_attacks_EB_add(Entity* A, Entity* B, int A_addittional_attack, int B_add
 	B->hp = clamp(B->hp, 0, B->max_hp);
 }
 
-
-void player_attacks_monster(Entity* player, Entity* monster, int additional_attack) {
+//Возвращает нанесённый урон
+int player_attacks_monster(Entity* player, Entity* monster, int additional_attack) {
 	int damage = player->attack + additional_attack - (monster->defence / 2);
 	if (damage <= 0) damage = 1;
 	monster->hp -= damage;
 
 	monster->hp = clamp(monster->hp, 0, monster->max_hp);
+	return damage;
 }
-
-void monster_attacks_player(Entity* player, Entity* monster, int adittional_defence) {
+//Возвращает полученный урон
+int monster_attacks_player(Entity* player, Entity* monster, int adittional_defence) {
 	int damage = monster->attack - ((adittional_defence + player->defence) / 2);
 	if (damage <= 0) damage = 1;
 	player->hp -= damage;
 
 	player->hp = clamp(player->hp, 0, player->max_hp);
+	return damage;
 }
 
 void sync_entity_with_player(Entity* player_entity, Player* player) {

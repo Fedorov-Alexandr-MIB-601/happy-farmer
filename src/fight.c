@@ -12,6 +12,8 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 	clear_screen();
 	FightResult result = FIGHT_RESULT_DEAD;
 
+	Stats* stats = &game_state->player->stats;
+
 	char* art;
 	FILE* file = fopen("assets/monster_art.txt", "r");
 	if (file != NULL) {
@@ -112,7 +114,11 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 					emit_beep(1200);
 
 					sleep_ms(500);
-					player_attacks_monster(player_entity, monster_entity, player_entity->attack);
+					int dmg = player_attacks_monster(player_entity, monster_entity, player_entity->attack);
+					stats->damage_counter += dmg;
+					if (stats->max_damage < dmg)
+						stats->max_damage = dmg;
+
 					emit_beep(400);
 
 				}
@@ -125,7 +131,11 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 					emit_beep(400);
 
 					sleep_ms(500);
-					player_attacks_monster(player_entity, monster_entity, player_entity->attack / 2);
+					int dmg = player_attacks_monster(player_entity, monster_entity, player_entity->attack / 2);
+					stats->damage_counter += dmg;
+					if (stats->max_damage < dmg)
+						stats->max_damage = dmg;
+
 					emit_beep(400);
 
 				}
@@ -137,7 +147,11 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 					emit_beep(200);
 
 					sleep_ms(500);
-					player_attacks_monster(player_entity, monster_entity, 0);
+					int dmg =  player_attacks_monster(player_entity, monster_entity, 0);
+					stats->damage_counter += dmg;
+					if (stats->max_damage < dmg)
+						stats->max_damage = dmg;
+
 					emit_beep(400);
 					
 				}
@@ -149,13 +163,20 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 					emit_beep(200);
 
 					sleep_ms(500);
-					player_attacks_monster(player_entity, monster_entity, player_entity->attack / -2);
+					int dmg = player_attacks_monster(player_entity, monster_entity, player_entity->attack / -2);
+					stats->damage_counter += dmg;
+					if (stats->max_damage < dmg)
+						stats->max_damage = dmg;
 					emit_beep(400);
 
 				}
 
 				if (monster_entity->hp > 0 && snowgrave_left <= 0) {
-					monster_attacks_player(player_entity, monster_entity, 0);
+					int hurt = monster_attacks_player(player_entity, monster_entity, 0);
+					stats->hurt_counter += hurt;
+					if (stats->max_hurted < hurt)
+						stats->max_hurted = hurt;
+
 					game_state->player->hp = player_entity->hp;
 					emit_beep(300);
 					emit_beep(500);
@@ -235,7 +256,10 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 				}
 
 				if (snowgrave_left <= 0) {
-					monster_attacks_player(player_entity, monster_entity, additional_defence);
+					int hurt = monster_attacks_player(player_entity, monster_entity, additional_defence);
+					stats->hurt_counter += hurt;
+					if (stats->max_hurted < hurt)
+						stats->max_hurted = hurt;
 				}
 				snowgrave_left--;
 				game_state->player->hp = player_entity->hp;
@@ -259,7 +283,10 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 						emit_beep(1020);
 
 						if (monster_entity->hp > 0 && snowgrave_left <= 0) {
-							monster_attacks_player(player_entity, monster_entity, 0);
+							int hurt = monster_attacks_player(player_entity, monster_entity, 0);
+							stats->hurt_counter += hurt;
+							if (stats->max_hurted < hurt)
+								stats->max_hurted = hurt;
 							game_state->player->hp = player_entity->hp;
 							emit_beep(300);
 							emit_beep(500);
@@ -310,7 +337,10 @@ FightResult start_fight(GameState* game_state, Entity* player_entity, Entity* mo
 						delta_stamina(game_state->player, -49);
 
 						if (monster_entity->hp > 0 && snowgrave_left <= 0) {
-							monster_attacks_player(player_entity, monster_entity, 0);
+							int hurt = monster_attacks_player(player_entity, monster_entity, 0);
+							stats->hurt_counter += hurt;
+							if (stats->max_hurted < hurt)
+								stats->max_hurted = hurt;
 							game_state->player->hp = player_entity->hp;
 							emit_beep(300);
 							emit_beep(500);

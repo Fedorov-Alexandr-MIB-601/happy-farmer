@@ -573,6 +573,32 @@ void menu_print_character(GameState* game_state) {
 	printf("\n\n\n");
 }
 
+void menu_stats(GameState* game_state) {
+	Stats* stats = &game_state->player->stats;
+	printf("---- Статистика ----\n");
+	printf("Шаги: %d\n", stats->steps_counter);
+	printf("Смерти: %d\n", stats->death_counter);
+	printf("\n");
+	printf("Камней разбито: %d\n", stats->rocks_mined);
+	printf("Деревьев срублено: %d\n", stats->trees_mined);
+	printf("\n");
+	printf("Аптечек взято: %d\n", stats->healbox_taken);
+	printf("Монстров убито: %d\n", stats->monsters_killed);
+	printf("Монстров пощадил: %d\n", stats->monsters_spared);
+	printf("\n");
+	printf("Урона нанесено: %d\n", stats->damage_counter);
+	printf("Максимальный урон: %d\n", stats->max_damage);
+	printf("\n");
+	printf("В сумме нафидил: %d\n", stats->hurt_counter);
+	printf("Макс. за раз нафидил: %d\n", stats->max_hurted);
+	printf("\n");
+	printf("Время игры: %d секунд\n", stats->total_realtime_played_seconds);
+	printf("Спидран этажа: %d секунд\n", stats->level_speedrun_record_seconds);
+	printf("\n");
+	printf("Самый глубокий этаж: %d\n", stats->max_level_depth);
+
+	printf("\n\n\n");
+}
 
 
 void lantern_mode_menu(GameState* game_state) {

@@ -6,6 +6,8 @@
 #include <stdint.h>
 //		----	Структуры	----
 
+
+
 typedef struct {
 	int level_depth;
 	int rocks_mined;

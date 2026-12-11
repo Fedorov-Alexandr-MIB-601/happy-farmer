@@ -121,6 +121,7 @@ void realtime_adventure(GameState* game_state) {
         int* p_player_pos_y = &world->entities[world->entity_player_index].y;
 
         if (try_move_entity(world, &world->entities[world->entity_player_index], x_dir, y_dir)) {
+            player->stats.steps_counter++;
             delta_stamina(player, -1);
             world->entities[world->entity_player_index].hp = player->hp;
 
@@ -208,9 +209,12 @@ void realtime_adventure(GameState* game_state) {
                         if (entity->hp == 0) {
                             if (entity->type == EntityRock) {
                                 adv_result->rocks_mined++;
+                                player->stats.rocks_mined++;
                             }
                             else if (entity->type == EntityTree) {
                                 adv_result->trees_mined++;
+                                player->stats.trees_mined++;
+
                             }
                             entity->is_alive = FALSE;
                             set_bit(&world->map[entity->y][entity->x], MAP_BITMASK_COLLISION, FALSE);
@@ -232,6 +236,8 @@ void realtime_adventure(GameState* game_state) {
                         switch (fight_result) {
                         case FIGHT_RESULT_VICTORY:
                             adv_result->monsters_killed++;
+                            player->stats.monsters_killed++;
+
                             entity->is_alive = FALSE;
                             set_bit(&world->map[entity->y][entity->x], MAP_BITMASK_COLLISION, FALSE);
                             entity->x = -1;
@@ -245,6 +251,7 @@ void realtime_adventure(GameState* game_state) {
                             break;
                         case FIGHT_RESULT_SPARE:
                             adv_result->monsters_spared++;
+                            player->stats.monsters_spared++;
                             entity->is_alive = FALSE;
                             set_bit(&world->map[entity->y][entity->x], MAP_BITMASK_COLLISION, FALSE);
                             entity->x = -1;
@@ -255,6 +262,7 @@ void realtime_adventure(GameState* game_state) {
                             buf_write(special_message_buffer, &special_buffer_index, COLOR_DARK_YELLOW "Ты убежал" COLOR_RESET);
                             break;
                         case FIGHT_RESULT_DEAD:
+                            player->stats.death_counter++;
                             clear_screen();
                             break;
                         }
@@ -394,7 +402,11 @@ void realtime_adventure(GameState* game_state) {
 
     restore_terminal();
 
+    
+    
     adv_result->level_depth = game_state->adventure_depth;
+    if (player->stats.max_level_depth < adv_result->level_depth)
+        player->stats.max_level_depth = adv_result->level_depth;
     realtime_adventure_diary(game_state, adv_result);
 }
 
@@ -621,6 +633,7 @@ uint8_t try_process_trigger(GameState* game_state, RealtimeWorld** pworld, int x
         entity->y = -1;
         emit_beep(440);
         game_state->advenure_result.healbox_taken++;
+        game_state->player->stats.healbox_taken++;
         return TRUE;
 
     case EntityLadderDown:;
