@@ -41,6 +41,7 @@ int main(int argc, char* argv[])
 	
 	
 	GameState game_state;
+	game_state.player = NULL;
 	if (argc > 1) {
 		printf("Загружаем профиль из файла: %s\n", argv[1]);
 		char filepath[MAX_TOKEN_LENGTH] = "saves/";
@@ -49,14 +50,11 @@ int main(int argc, char* argv[])
 			printf(COLOR_GREEN "Сохранение %s загружено\n" COLOR_RESET, filepath);
 		}
 		else {
-			game_state.player = NULL;
+			
 			printf(COLOR_RED "Не удалось загрузить сохранение %s\n" COLOR_RESET, filepath);
 			
 		}
 		get_confirm();
-	}
-	else {
-		game_state.player = NULL;
 	}
 	
 

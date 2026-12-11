@@ -26,7 +26,7 @@ void clear_screen() {
 
 void print_title() {
 	printf("|-------------------------------|\n");
-	printf("| H A P P Y   F A R M E R v0.05 |\n");
+	printf("| H A P P Y   F A R M E R v1.00 |\n");
 	printf("|-------------------------------|\n\n");
 }
 
