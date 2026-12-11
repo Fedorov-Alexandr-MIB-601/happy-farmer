@@ -67,9 +67,11 @@ int main(int argc, char* argv[])
 	while (loop(&game_state));
 
 	menu_stats(&game_state);
-
-	printf("Память структуры игрока по адресу %p освобождена\n", game_state.player);
-	free(game_state.player);
+	
+	if (game_state.player != NULL) {
+		printf("Память структуры игрока по адресу %p освобождена\n", game_state.player);
+		free(game_state.player);
+	}
 
 	return 0;
 }
