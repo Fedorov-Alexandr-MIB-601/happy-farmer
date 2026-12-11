@@ -23,6 +23,7 @@ add_executable(farm_game
     src/fight.c
     src/qte.c
     src/stats.c
+    src/serializer.c
 )
 
 # Для GCC или Clang - GPT-5.6 Luna
