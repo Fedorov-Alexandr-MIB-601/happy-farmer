@@ -262,7 +262,7 @@ void realtime_adventure(GameState* game_state) {
                             buf_write(special_message_buffer, &special_buffer_index, COLOR_DARK_YELLOW "Ты убежал" COLOR_RESET);
                             break;
                         case FIGHT_RESULT_DEAD:
-                            player->stats.death_counter++;
+                            
                             clear_screen();
                             break;
                         }
@@ -283,6 +283,7 @@ void realtime_adventure(GameState* game_state) {
             print_colored_gold(10 * adv_result->healbox_taken);
             printf(" за использованные тобой " COLOR_GREEN "АПТЕЧКИ (ТМ)" COLOR_RESET "\n\n");
             player->gold -= 10 * adv_result->healbox_taken;
+            player->stats.death_counter++;
             break;
         }
         // 3. RENDER

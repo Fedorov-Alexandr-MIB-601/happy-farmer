@@ -38,3 +38,6 @@ void menu_sleep(GameState* game_state);
 void lantern_mode_menu(GameState* game_stete);
 
 void menu_shop(GameState* game_state);
+
+void menu_save(GameState* game_state);
+void menu_load(GameState* out_game_state);

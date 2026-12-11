@@ -581,8 +581,8 @@ void menu_stats(GameState* game_state) {
 	printf("\n");
 	printf("Камней разбито: %d\n", stats->rocks_mined);
 	printf("Деревьев срублено: %d\n", stats->trees_mined);
-	printf("\n");
 	printf("Аптечек взято: %d\n", stats->healbox_taken);
+	printf("\n");
 	printf("Монстров убито: %d\n", stats->monsters_killed);
 	printf("Монстров пощадил: %d\n", stats->monsters_spared);
 	printf("\n");
@@ -673,5 +673,24 @@ void menu_shop(GameState* game_state) {
 		case 1:
 			buy_kerosene(game_state);
 		}
+	}
+}
+
+#include "serializer.h"
+
+void menu_save(GameState* game_state) {
+	if (serialize("saves/save1.bin", game_state)) {
+		printf(COLOR_GREEN "Сохранение успешно выполнено\n" COLOR_RESET);
+	}
+	else {
+		printf(COLOR_RED "Не удалось сохраниться\n" COLOR_RESET);
+	}
+}
+void menu_load(GameState* out_game_state) {
+	if (deserialize("saves/save1.bin", out_game_state)) {
+		printf(COLOR_GREEN "Сохранение загружено\n" COLOR_RESET);
+	}
+	else {
+		printf(COLOR_RED "Не удалось загрузиться\n" COLOR_RESET);
 	}
 }

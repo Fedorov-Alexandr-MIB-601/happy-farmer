@@ -16,10 +16,10 @@
 #endif
 
 #include <time.h>
-
 #include "realtime.h"
-
 #include "qte.h"
+#include "serializer.h"
+
 int main() 
 {
 #ifdef _WIN32
@@ -51,7 +51,8 @@ int main()
 	//Вот это я смешную конструкцию придумал 🤣
 	while (loop(&game_state));
 
-	
+	menu_stats(&game_state);
+
 	printf("Память структуры игрока по адресу %p освобождена\n", game_state.player);
 	free(game_state.player);
 
@@ -158,7 +159,7 @@ int loop(GameState* game_state) {
 		print_action_selection("Ноунейм");
 	else
 		print_action_selection(player->username);
-	int user_selection = get_int_input_range("", 0, 12);
+	int user_selection = get_int_input_range("", 0, 14);
 	redraw_to_header();
 
 	switch (user_selection)
@@ -237,6 +238,15 @@ int loop(GameState* game_state) {
 			printf("\033[31mА-А-А ЗОБМИ!!!!1!1\033[0m\n");
 		else
 			realtime_adventure(game_state);
+		break;
+	case SELECTION_SAVE:
+		if (is_player_null(player))
+			print_character_not_exist();
+		else
+			menu_save(game_state);
+		break;
+	case SELECTION_LOAD:
+		menu_load(game_state);
 		break;
 	default:
 		printf("Такого действия нет!\n");
