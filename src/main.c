@@ -66,9 +66,8 @@ int main(int argc, char* argv[])
 	//Вот это я смешную конструкцию придумал 🤣
 	while (loop(&game_state));
 
-	menu_stats(&game_state);
-	
-	if (game_state.player != NULL) {
+	if (!is_player_null(game_state.player)) {
+		menu_stats(&game_state);
 		printf("Память структуры игрока по адресу %p освобождена\n", game_state.player);
 		free(game_state.player);
 	}
