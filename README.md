@@ -1,6 +1,24 @@
 # **Студент:** Федоров Александр Ярославович 
 ## **Группа:** МИБ-601
 
+## Сборка
+Из корня
+```bash
+mkdir build && cd build
+cmake ..
+cd -
+cmake --build ./build
+mv build/farm_game ./happy-farmer
+```
+## Запуск
+Из корня
+```bash
+./happy-farmer
+```
+С автоматической загрузкой файла сохранения
+```bash
+./happy-farmer save1.bin
+```
 
 ### Лабораторная Номер-Вариант
 ### Лабораторная 1-Х
