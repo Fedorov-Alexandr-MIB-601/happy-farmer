@@ -678,19 +678,35 @@ void menu_shop(GameState* game_state) {
 
 #include "serializer.h"
 
+int get_savefile_path(char* out_buffer) {
+	char filepath[MAX_TOKEN_LENGTH] = "saves/save";
+	printf("Выберите слот сохранения (1-3)\n");
+	int slot = get_int_input_range("", 1, 3);
+	char slot_str[MAX_TOKEN_LENGTH];
+	sprintf(slot_str, "%d", slot);
+	strcat(filepath, slot_str);
+	strcat(filepath, ".bin");
+	strcpy(out_buffer, filepath);
+	return slot;
+}
+
 void menu_save(GameState* game_state) {
-	if (serialize("saves/save1.bin", game_state)) {
-		printf(COLOR_GREEN "Сохранение успешно выполнено\n" COLOR_RESET);
+	char filename[MAX_TOKEN_LENGTH];
+	int slot = get_savefile_path(filename);
+	if (serialize(filename, game_state)) {
+		printf(COLOR_GREEN "Сохранение в слот %d успешно выполнено\n" COLOR_RESET, slot);
 	}
 	else {
-		printf(COLOR_RED "Не удалось сохраниться\n" COLOR_RESET);
+		printf(COLOR_RED "Не удалось сохраниться в слот %d\n" COLOR_RESET, slot);
 	}
 }
 void menu_load(GameState* out_game_state) {
-	if (deserialize("saves/save1.bin", out_game_state)) {
-		printf(COLOR_GREEN "Сохранение загружено\n" COLOR_RESET);
+	char filename[MAX_TOKEN_LENGTH];
+	int slot = get_savefile_path(filename);
+	if (deserialize(filename, out_game_state)) {
+		printf(COLOR_GREEN "Сохранение из слота %d успешно загружено\n" COLOR_RESET, slot);
 	}
 	else {
-		printf(COLOR_RED "Не удалось загрузиться\n" COLOR_RESET);
+		printf(COLOR_RED "Не удалось загрузиться из слота %d\n" COLOR_RESET, slot);
 	}
 }
