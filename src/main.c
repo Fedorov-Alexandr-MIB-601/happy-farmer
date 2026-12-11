@@ -175,7 +175,7 @@ int loop(GameState* game_state) {
 		print_action_selection("Ноунейм");
 	else
 		print_action_selection(player->username);
-	int user_selection = get_int_input_range("", 0, 14);
+	int user_selection = get_int_input_range("", 0, 15);
 	redraw_to_header();
 
 	switch (user_selection)
@@ -221,6 +221,12 @@ int loop(GameState* game_state) {
 			print_character_not_exist();
 		else
 			menu_inventory_search(game_state);
+		break;
+	case SELECTION_INVENTORY_REVISION:
+		if (is_player_null(player))
+			print_character_not_exist();
+		else
+			menu_inventory_revision(game_state);
 		break;
 	case SELECTION_MAKE_SNAPSHOT:
 		if (is_player_null(player))
