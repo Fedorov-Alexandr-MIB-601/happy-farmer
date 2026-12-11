@@ -16,7 +16,7 @@ float start_qte(char* message) {
 
 	float result_return = 10000.0;
 
-	char* buffer = malloc(32768 * sizeof(char));
+	char* buffer = calloc(32768, sizeof(char));
 
 	int bar_length = 118;
 	float knob_speed = (float)rand_range(75, 100) / 3000.0;
