@@ -22,9 +22,12 @@ int deserialize(const char* savefile_name, GameState* out_game_state) {
     if (!deserialize_raw(savefile_name, &save_structure)) return FALSE;
     out_game_state->current_day = save_structure.current_day;
     out_game_state->current_hour = save_structure.current_hour;
-    Player* player = malloc(sizeof(Player));
-    *player = save_structure.player;
-    out_game_state->player = player;
+    if (out_game_state->player == NULL) {
+        Player* player = malloc(sizeof(Player));
+        out_game_state->player = player;
+    }
+    
+    *(out_game_state->player) = save_structure.player;
     out_game_state->last_time_loaded = time(NULL);
     return TRUE;
 }
