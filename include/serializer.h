@@ -11,7 +11,7 @@ typedef struct {
 
 
 
-int deserialize_raw(const char* savefile_name, GameState* out_game_state);
+int deserialize_raw(const char* savefile_name, SaveStructure* out_save_structure);
 
 int serialize(const char* savefile_name, GameState* game_state);
 
